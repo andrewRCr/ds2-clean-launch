@@ -8,7 +8,8 @@ Two small fixes for Dark Souls II: Scholar of the First Sin, in one `version.dll
 - **Clean exit.** When the game crashes while quitting, as it does under Proton, it ends cleanly instead of leaving an
   error box that has to be closed by hand.
 
-For offline play. Status: 1.0-rc1, tested in game; not yet released.
+For offline play. Status: 1.0-rc2, not yet released. Both fixes were tested in game on 2026-11-28; 1.0-rc2, ported to
+C++, is tested outside the game so far.
 
 ## Requirements
 
@@ -80,26 +81,41 @@ The DLL is a `version.dll` proxy: every one of the system `version.dll`'s 17 fun
 (`version.def` maps the export names to the forwarding functions). Mod Engine's `dinput8.dll` imports `version.dll`,
 so Windows (or Wine, with the override) loads this one from the game folder first.
 
-## Build
+## Source
 
-With llvm-mingw 20261117 (UCRT, `x86_64-w64-mingw32-clang`):
+C++20, in `src/`:
 
-    x86_64-w64-mingw32-clang -O2 -Wall -Wextra -Werror -shared -static -s -Wl,--no-insert-timestamp \
-        -o version.dll src/startquitfixes.c src/version.def
+- `main.cpp`: the entry point, the settings and the log;
+- `offline_start.cpp`, `clean_exit.cpp`: one fix each;
+- `game.hpp`: the game build's patched code and window class, the one file a game update touches;
+- `version_proxy.cpp`, `version.def`: the 17 forwarded functions;
+- `modkit/`: a copy of modkit, the code DLL mods share (MIT, its own `LICENSE`), written by modkit's sync tool and
+  never edited here.
 
-The build is reproducible: 1.0-rc1 gives sha256 `5fdca431476e93d4…`.
+## Build and tests
+
+With llvm-mingw 20261117 (UCRT, `x86_64-w64-mingw32-clang++`):
+
+    python3 tests/run.py <x86_64-w64-mingw32-clang++> [--wine <wine>] [--exe <DarkSoulsII.exe>]
+
+builds `version.dll` into `build/` and runs the tests, one named case each: the offline-start patches against a
+made-up image of the game's memory, and against the game's own exe with `--exe`; clean exit's rule; and the built
+DLL loaded as a `version.dll` in another program under Wine, where it must forward every function, log its settings
+and change nothing. The build is reproducible: 1.0-rc2 gives sha256 `3889ab44c54ed926…`.
 
 ## Tested
 
-On Dark Souls II: Scholar of the First Sin (Steam, exe timestamp `0x6322ef1d`) under Proton, with Mod Engine 0.1.16
-and DS2LightingEngine, 2026-11-28:
+In game, on Dark Souls II: Scholar of the First Sin (Steam, exe timestamp `0x6322ef1d`) under Proton, with Mod
+Engine 0.1.16 and DS2LightingEngine, 2026-11-28, in test builds with the same fixes as 1.0-rc1:
 
 - Clean exit: the three logged quits ended cleanly (exit code 0, no error box), 0.23-0.29 s after the window's
   `WM_DESTROY`.
 - Offline start: no connecting wait and no prompt at launch, nor after loading a save and quitting to the title. The
   log showed both patches applied.
-- Settings: each switch and `log=0` read correctly.
+
+Outside the game, 2026-11-28 (1.0-rc1, under Wine): each switch and `log=0` read correctly. 2026-11-29 (1.0-rc2, the
+C++ port, under Wine): all 13 test cases pass, including both patches checked against the game's own exe.
 
 ## License and credits
 
-MIT (`LICENSE`). Third-party software is listed in `THIRD-PARTY.md`.
+MIT (`LICENSE`); `src/modkit/` carries its own MIT `LICENSE`. Third-party software is listed in `THIRD-PARTY.md`.
