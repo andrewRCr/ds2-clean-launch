@@ -44,8 +44,8 @@ sub-state each result leads to. On the way to the title menu the game passes thr
   a two-choice window whose first choice retries the login and whose second goes to `0x2a`.
 - `0x2a` is a one-button notice that the game is offline. It leads to `0x47`, the title menu.
 
-The fix changes two bytes of the game's code in memory, in `DllMain`, before any of the game's code runs. Nothing is
-written to the save, and without the DLL the game behaves as before.
+The fix changes three bytes of the game's code, in two places, in memory, in `DllMain`, before any of the game's code
+runs. Nothing is written to the save, and without the DLL the game behaves as before.
 
 - At RVA `0xf9077`, the jump after the "declined" test in `0x37`'s update (`74 12`) becomes two no-ops (`90 90`), so
   the step always takes result 3, the offline branch, and never reaches the login.

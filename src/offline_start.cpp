@@ -6,7 +6,7 @@
 // online terms it takes result 3, its offline branch, to 0x2a, a one-button notice that the game is offline, then the
 // title menu (0x47). otherwise it goes on to the server login, 0x39, which shows a connecting window and, when the
 // login fails, an error window or a two-choice window whose first choice retries it. every way into the login found
-// in the game's code goes through 0x37 (directly, through 0x38, or through the retry), so two bytes changed there
+// in the game's code goes through 0x37 (directly, through 0x38, or through the retry), so three bytes changed there
 // cover launching and quitting to the title alike. nothing is saved: without the DLL the game behaves as before.
 
 #define WIN32_LEAN_AND_MEAN

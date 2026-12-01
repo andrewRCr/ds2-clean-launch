@@ -5,8 +5,8 @@
 //
 // two fixes, each on or off in DS2_StartQuitFixes.ini beside the DLL: offline start (offline_start.cpp) and clean exit
 // (clean_exit.cpp). both apply only to the game build in game.hpp. offline start has to change the game's code before
-// any of it runs, so it is applied in the entry point itself, with only kernel32 calls; everything else runs on the
-// DLL's own thread. log: DS2_StartQuitFixes.log beside the DLL (log=1), rewritten at each launch.
+// any of it runs, so it is applied in the entry point itself, with no Windows calls but kernel32's; everything else
+// runs on the DLL's own thread. log: DS2_StartQuitFixes.log beside the DLL (log=1), rewritten at each launch.
 
 #define WIN32_LEAN_AND_MEAN
 #include "clean_exit.hpp"

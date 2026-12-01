@@ -6,9 +6,9 @@
 //
 // the offline-start patches run against a made-up image of the game's memory, and against the real game's exe when
 // --exe gives it, mapped here as Windows would map it. clean exit's rule is called directly. the built DLL is loaded
-// the way Mod Engine loads it, by a child process of this program, each time from a folder of its own with the
-// settings the case writes; on this program, which isn't the game, it must forward every version.dll function, log
-// its settings and change nothing. runs every case, or only the ones named; exit status 0 if all pass.
+// as a version.dll, with LoadLibraryW, by a child process of this program, each time from a folder of its own with
+// the settings the case writes; on this program, which isn't the game, it must forward every version.dll function,
+// log its settings and change nothing. runs every case, or only the ones named; exit status 0 if all pass.
 
 #include "../src/clean_exit.hpp"
 #include "../src/game.hpp"

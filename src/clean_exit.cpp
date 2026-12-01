@@ -36,9 +36,9 @@ LRESULT CALLBACK h_callwnd(int code, WPARAM wp, LPARAM lp) {
     return CallNextHookEx(nullptr, code, wp, lp);
 }
 
-// first in line for every exception in the process. the log is written as each line comes (never queued), so the
-// last line is in the file before the process ends. try_line, because the crash may have come while this same
-// thread was writing a line: it then drops the line rather than wait forever for itself.
+// sees exceptions in the process before the game's own handlers. the log is written as each line comes (never
+// queued), so the last line is in the file before the process ends. try_line, because the crash may have come while
+// this same thread was writing a line: it then drops the line rather than wait forever for itself.
 LONG WINAPI veh(EXCEPTION_POINTERS *ep) {
     DWORD code = ep->ExceptionRecord->ExceptionCode;
     if (!ends_game(code, g_armed_at, GetTickCount64())) return EXCEPTION_CONTINUE_SEARCH;
