@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+
 # run.py: build DS2 Start & Quit Fixes' DLL and its tests, and run them
 #
 #   run.py <x86_64-w64-mingw32-clang++> [--wine <wine>] [--exe <DarkSoulsII.exe>] [case ...]
@@ -8,6 +10,7 @@
 # from PATH, or --wine; WINEPREFIX as set in the environment, with WINEDLLOVERRIDES set so Wine loads this
 # version.dll rather than its own). --exe gives the game's own DarkSoulsII.exe, for the case that patches the real
 # game's code; without it that case is skipped. exit status 0 if everything passes.
+
 import hashlib
 import os
 import subprocess

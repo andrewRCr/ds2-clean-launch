@@ -1,3 +1,7 @@
+; SPDX-License-Identifier: MIT
+
+; version.def: the system version.dll's 17 exports, each named to its forwarding function in version_proxy.cpp
+
 LIBRARY version.dll
 EXPORTS
     GetFileVersionInfoA=p_GetFileVersionInfoA
