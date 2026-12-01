@@ -19,7 +19,7 @@
 #include <windows.h>
 #include <wchar.h>
 
-#define VERSION "1.0-rc2"
+#define VERSION "1.0"
 
 namespace {
 

@@ -229,7 +229,7 @@ static void the_dll_logs_its_settings_and_changes_nothing_in_another_program() {
     char log[4096];
     bool exists;
     CHECK(load_dll("settings", nullptr, log, sizeof log, &exists) == 0);
-    CHECK(strstr(log, "DS2 Start & Quit Fixes 1.0-rc2, ") != nullptr);
+    CHECK(strstr(log, "DS2 Start & Quit Fixes 1.0, ") != nullptr);
     CHECK(strstr(log, ": offline_start=1 clean_exit=1\n") != nullptr);
     CHECK(strstr(log, "not the supported game version (timestamp 6322ef1d); nothing changed\n") != nullptr);
 }

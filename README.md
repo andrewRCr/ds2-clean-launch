@@ -8,8 +8,8 @@ Two small fixes for Dark Souls II: Scholar of the First Sin, in one `version.dll
 - **Clean exit.** When the game crashes while quitting, as it does under Proton, it ends cleanly instead of leaving an
   error box that has to be closed by hand.
 
-For offline play. Status: 1.0-rc2, not yet released. Both fixes were tested in game on 2026-11-28, and again in
-1.0-rc2, the C++ port, on 2026-11-30.
+For offline play. Status: 1.0, not yet released. Both fixes were tested in game on 2026-11-28, and again in
+1.0-rc2, the C++ port, on 2026-11-30; 1.0 differs from 1.0-rc2 only in its version string.
 
 ## Requirements
 
@@ -101,7 +101,7 @@ With llvm-mingw 20261117 (UCRT, `x86_64-w64-mingw32-clang++`):
 builds `version.dll` into `build/` and runs the tests, one named case each: the offline-start patches against a
 made-up image of the game's memory, and against the game's own exe with `--exe`; clean exit's rule; and the built
 DLL loaded as a `version.dll` in another program under Wine, where it must forward every function, log its settings
-and change nothing. The build is reproducible: 1.0-rc2 gives sha256 `3889ab44c54ed926…`.
+and change nothing. The build is reproducible: 1.0 gives sha256 `e2c8d7aa046cdef5…`.
 
 ## Tested
 
