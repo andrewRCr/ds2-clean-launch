@@ -103,6 +103,17 @@ made-up image of the game's memory, and against the game's own exe with `--exe`;
 DLL loaded as a `version.dll` in another program under Wine, where it must forward every function, log its settings
 and change nothing. The build is reproducible: 1.0 gives sha256 `e2c8d7aa046cdef5…`.
 
+## Release
+
+    python3 release.py <llvm-mingw 20261117 x86_64-w64-mingw32-clang++> <out dir>
+
+builds the DLL with the tests' flags, checks it by checksum against the build tested in game, and writes
+`DS2_StartQuitFixes_1.0.zip` (the version set in `release.py`): `Game/` (`version.dll` and `DS2_StartQuitFixes.ini`,
+the two files that go in the game's `Game` folder), `DS2_StartQuitFixes_README.txt` (from `README-release.txt`),
+`LICENSE.txt`, and `THIRD-PARTY.md`, whose notices, for the runtime code the compiler links into the DLL, it checks
+against the toolchain's own files. The archive is read back. Another compiler version gives another checksum, so it
+needs a test in game before the pin in `release.py` changes.
+
 ## Tested
 
 In game, on Dark Souls II: Scholar of the First Sin (Steam, exe timestamp `0x6322ef1d`) under Proton, with Mod
@@ -122,4 +133,5 @@ C++ port, under Wine): all 13 test cases pass, including both patches checked ag
 
 ## License and credits
 
-MIT (`LICENSE`); `src/modkit/` carries its own MIT `LICENSE`. Third-party software is listed in `THIRD-PARTY.md`.
+MIT (`LICENSE`); `src/modkit/` carries its own MIT `LICENSE`. Third-party software is listed in `THIRD-PARTY.md`,
+with the notices for the runtime code the compiler links into the DLL; the release ships it.
