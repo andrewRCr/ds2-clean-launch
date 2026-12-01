@@ -8,8 +8,8 @@ Two small fixes for Dark Souls II: Scholar of the First Sin, in one `version.dll
 - **Clean exit.** When the game crashes while quitting, as it does under Proton, it ends cleanly instead of leaving an
   error box that has to be closed by hand.
 
-For offline play. Status: 1.0-rc2, not yet released. Both fixes were tested in game on 2026-11-28; 1.0-rc2, ported to
-C++, is tested outside the game so far.
+For offline play. Status: 1.0-rc2, not yet released. Both fixes were tested in game on 2026-11-28, and again in
+1.0-rc2, the C++ port, on 2026-11-30.
 
 ## Requirements
 
@@ -112,6 +112,10 @@ Engine 0.1.16 and DS2LightingEngine, 2026-11-28, in test builds with the same fi
   `WM_DESTROY`.
 - Offline start: no connecting wait and no prompt at launch, nor after loading a save and quitting to the title. The
   log showed both patches applied.
+
+1.0-rc2 in game, 2026-11-30, same setup: no prompt at launch or after quitting to the title, and the quit to desktop
+ended cleanly with no error box (the crash caught 0.24 s after the window began closing). The log showed both
+offline-start patches applied.
 
 Outside the game, 2026-11-28 (1.0-rc1, under Wine): each switch and `log=0` read correctly. 2026-11-29 (1.0-rc2, the
 C++ port, under Wine): all 13 test cases pass, including both patches checked against the game's own exe.
