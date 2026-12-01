@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 
 // main.cpp: DS2 Start & Quit Fixes for Dark Souls II: Scholar of the First Sin: the DLL's entry point, its settings
-// and its log.
+// and its log
 //
-// Two fixes, each on or off in DS2_StartQuitFixes.ini beside the DLL: offline start (offline_start.cpp) and clean exit
-// (clean_exit.cpp). Both apply only to the game build in game.hpp. Offline start has to change the game's code before
+// two fixes, each on or off in DS2_StartQuitFixes.ini beside the DLL: offline start (offline_start.cpp) and clean exit
+// (clean_exit.cpp). both apply only to the game build in game.hpp. offline start has to change the game's code before
 // any of it runs, so it is applied in the entry point itself, with only kernel32 calls; everything else runs on the
-// DLL's own thread. Log: DS2_StartQuitFixes.log beside the DLL (log=1), rewritten at each launch.
+// DLL's own thread. log: DS2_StartQuitFixes.log beside the DLL (log=1), rewritten at each launch.
+
 #define WIN32_LEAN_AND_MEAN
 #include "clean_exit.hpp"
 #include "game.hpp"
@@ -22,7 +23,7 @@
 
 namespace {
 
-// DS2_StartQuitFixes.ini.
+// DS2_StartQuitFixes.ini
 struct Settings {
     bool offline_start = true;  // offline_start=1
     bool clean_exit = true;     // clean_exit=1
@@ -83,8 +84,8 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
         g_self = inst;
         DisableThreadLibraryCalls(inst);
-        // If the DLL's folder can't be found (a path of 1,024 characters or more), the defaults apply and there is no
-        // log, rather than reading or writing somewhere else.
+        // if the DLL's folder can't be found (a path of 1,024 characters or more), the defaults apply and there is no
+        // log, rather than reading or writing somewhere else
         wchar_t path[1100];
         g_found = modkit::ini::module_dir(inst, g_dir, 1024);
         _snwprintf(path, 1100, L"%lsDS2_StartQuitFixes.ini", g_dir);

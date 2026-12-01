@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-# run.py: build DS2 Start & Quit Fixes' DLL and its tests, and run them.
+# run.py: build DS2 Start & Quit Fixes' DLL and its tests, and run them
 #
 #   run.py <x86_64-w64-mingw32-clang++> [--wine <wine>] [--exe <DarkSoulsII.exe>] [case ...]
 #
-# Builds version.dll into build/ (which Git ignores) as a release is built, and prints its size and sha256; compiles
+# builds version.dll into build/ (which Git ignores) as a release is built, and prints its size and sha256; compiles
 # each header of the mod on its own; builds startquitfixes_test.exe and runs it, under Wine when not on Windows (wine
 # from PATH, or --wine; WINEPREFIX as set in the environment, with WINEDLLOVERRIDES set so Wine loads this
 # version.dll rather than its own). --exe gives the game's own DarkSoulsII.exe, for the case that patches the real
-# game's code; without it that case is skipped. Exit status 0 if everything passes.
+# game's code; without it that case is skipped. exit status 0 if everything passes.
 import hashlib
 import os
 import subprocess
@@ -23,7 +23,7 @@ MOD = ['main.cpp', 'offline_start.cpp', 'clean_exit.cpp', 'version_proxy.cpp']
 
 
 def windows_path(path):
-    """The path as a Windows program sees it: as it is on Windows, else on Wine's Z: drive."""
+    """the path as a Windows program sees it: as it is on Windows, else on Wine's Z: drive"""
     path = os.path.abspath(path)
     return path if os.name == 'nt' else 'Z:' + path.replace('/', '\\')
 

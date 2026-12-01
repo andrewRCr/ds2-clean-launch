@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 
-// offline_start.cpp: the title screen never tries the game server.
+// offline_start.cpp: the title screen never tries the game server
 //
-// On the way to the title menu the game passes sub-state 0x37, its user-policy step. If the player once declined the
+// on the way to the title menu the game passes sub-state 0x37, its user-policy step. if the player once declined the
 // online terms it takes result 3, its offline branch, to 0x2a, a one-button notice that the game is offline, then the
-// title menu (0x47). Otherwise it goes on to the server login, 0x39, which shows a connecting window and, when the
-// login fails, an error window or a two-choice window whose first choice retries it. Every way into the login found
+// title menu (0x47). otherwise it goes on to the server login, 0x39, which shows a connecting window and, when the
+// login fails, an error window or a two-choice window whose first choice retries it. every way into the login found
 // in the game's code goes through 0x37 (directly, through 0x38, or through the retry), so two bytes changed there
-// cover launching and quitting to the title alike. Nothing is saved: without the DLL the game behaves as before.
+// cover launching and quitting to the title alike. nothing is saved: without the DLL the game behaves as before.
+
 #define WIN32_LEAN_AND_MEAN
 #include "offline_start.hpp"
 
@@ -20,7 +21,7 @@
 namespace offline_start {
 namespace {
 
-// Write `with` at write_rva if the bytes at check_rva are `expect`.
+// write `with` at write_rva if the bytes at check_rva are `expect`
 template <size_t N, size_t M>
 Patch patch(uint8_t *base, uint32_t check_rva, const uint8_t (&expect)[N], uint32_t write_rva,
             const uint8_t (&with)[M]) {

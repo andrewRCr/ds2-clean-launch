@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 
-// clean_exit.cpp: when the game crashes while quitting, end it cleanly instead of leaving an error box.
+// clean_exit.cpp: when the game crashes while quitting, end it cleanly instead of leaving an error box
 //
-// Measured under Proton 2026-11-28, with DS2LightingEngine's dxgi.dll: quitting saves, destroys the game's window and
-// then crashes, with an access violation about 250 ms after the window's WM_DESTROY, a second one in the game's main
-// loop, then an error box. The game has already saved by then (on the measured quit, 22 s before, and nothing after).
-// So nothing is caught until the window gets WM_DESTROY, which happens only when quitting; for ARMED_MS after that,
-// the first error exception ends the process with exit code 0. A crash during play still shows as one.
+// under Proton, with DS2LightingEngine's dxgi.dll, quitting saves, destroys the game's window and then crashes: an
+// access violation about 250 ms after the window's WM_DESTROY, a second one in the game's main loop, then an error box.
+// the game has saved before its window goes, and saves nothing after. so nothing is caught until the window gets
+// WM_DESTROY, which happens only when quitting; for ARMED_MS after that, the first error exception ends the process
+// with exit code 0. a crash during play still shows as one.
+
 #define WIN32_LEAN_AND_MEAN
 #include "clean_exit.hpp"
 
@@ -21,7 +22,7 @@ namespace {
 volatile HWND g_main;          // the game's window, once found
 volatile ULONGLONG g_armed_at;  // GetTickCount64() when it got WM_DESTROY; 0 while playing
 
-// Every message sent to a window of the game's window thread, before the window gets it.
+// every message sent to a window of the game's window thread, before the window gets it
 LRESULT CALLBACK h_callwnd(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION) {
         const CWPSTRUCT *c = (const CWPSTRUCT *)lp;
@@ -35,7 +36,7 @@ LRESULT CALLBACK h_callwnd(int code, WPARAM wp, LPARAM lp) {
     return CallNextHookEx(nullptr, code, wp, lp);
 }
 
-// First in line for every exception in the process. The log is written as each line comes (never queued), so the
+// first in line for every exception in the process. the log is written as each line comes (never queued), so the
 // last line is in the file before the process ends. try_line, because the crash may have come while this same
 // thread was writing a line: it then drops the line rather than wait forever for itself.
 LONG WINAPI veh(EXCEPTION_POINTERS *ep) {
@@ -64,8 +65,8 @@ void run(HMODULE self) {
         modkit::log::line(1, "clean exit: couldn't add the exception handler; not applied");
         return;
     }
-    // The game makes its window after the DLL loads, and could make a new one; the hook follows whichever thread owns
-    // the current one.
+    // the game makes its window after the DLL loads, and could make a new one; the hook follows whichever thread owns
+    // the current one
     DWORD hooked_tid = 0;
     for (;;) {
         HWND h = nullptr;

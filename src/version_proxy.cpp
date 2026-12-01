@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
 
-// version_proxy.cpp: the 17 functions of the system's version.dll, each passed on to the real one.
+// version_proxy.cpp: the 17 functions of the system's version.dll, each passed on to the real one
 //
 // Mod Engine's dinput8.dll imports version.dll, so Windows (or Wine, with WINEDLLOVERRIDES="version=n,b") loads this
-// DLL from the game folder in its place. version.def gives each export its own name. Every one of them takes at most
+// DLL from the game folder in its place. version.def gives each export its own name. every one of them takes at most
 // 8 integer or pointer arguments and none takes floats, so one 8-argument wrapper passes each on exactly: the Windows
 // x64 convention passes the first four in registers and the rest on the stack, the same for any function.
+
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdint.h>
