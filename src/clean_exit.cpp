@@ -3,12 +3,12 @@
 // clean_exit.cpp: when the game crashes while quitting, end it cleanly instead of leaving an error box
 //
 // the game's own crash at quit is stopped by quit_fix.cpp. this is for a crash in another mod's code as the game shuts
-// down: under Proton, DS2LightingEngine's dxgi.dll calls through a graphics object of its own that is already gone,
-// about 250 ms after the game's window gets WM_DESTROY, and the game is left with an error box. the game has saved
-// before its window goes, and saves nothing after. so nothing is caught until the window gets WM_DESTROY, which happens
-// only when quitting; for ARMED_MS after that, the first system error ends the process with exit code 0. a C++
-// exception, such as the ones the game's graphics teardown throws and catches on Windows, is left to the game, and a
-// crash during play still shows as one.
+// down: seen with DS2LightingEngine under Proton, a call to an address near zero from its dxgi.dll about 250 ms after
+// the game's window gets WM_DESTROY, which leaves the game with an error box. the game has saved before its window
+// goes, and saves nothing after. so nothing is caught until the window gets WM_DESTROY, which happens only when
+// quitting; for ARMED_MS after that, the first system error ends the process with exit code 0. a C++ exception, such as
+// the ones the game's graphics teardown throws and catches on Windows, is left to the game, and a crash during play
+// still shows as one.
 
 #define WIN32_LEAN_AND_MEAN
 #include "clean_exit.hpp"
