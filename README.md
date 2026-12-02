@@ -1,28 +1,26 @@
 # DS2 Clean Launch
 
-Dark Souls II: Scholar of the First Sin, started straight to its title screen and quit without a crash. Four small
+Dark Souls II: Scholar of the First Sin, started straight to its title screen and closed without a crash. Three small
 fixes in one `version.dll`, each switchable in `DS2_CleanLaunch.ini`:
 
 - **Intro skip.** The three intro logos (Bandai Namco, FromSoftware, Havok) don't play: the game opens on its title
   screen.
 - **Offline start.** The title screen no longer tries the game server, so there is no connecting wait and no retry
   prompt, at launch or after quitting to the title.
-- **Quit fix.** With Mod Engine blocking the game's network access (`blockNetworkAccess=1`, which keeps a modded game
-  offline), the game crashes as it quits to the desktop, after it has saved: on Windows, an error box. The quit fix
-  stops that crash, and changes nothing while the network isn't blocked.
-- **Clean exit.** If another mod crashes as the game quits, the game closes without an error box instead. The one case
-  seen is with DS2LightingEngine under Proton. A crash during play still shows as a crash.
+- **Clean exit.** Quitting to the desktop ends cleanly instead of crashing and leaving an error box. It fixes the crash
+  that Mod Engine's network block (`blockNetworkAccess=1`) causes as the game quits, and also ends the game cleanly
+  if another mod crashes as it closes (seen with DS2LightingEngine under Proton). A crash during play still shows as a
+  crash.
 
 It replaces no game files and writes nothing to your save; remove it and the game behaves as before. For offline play:
 with offline start on, the game never logs in to its server.
 
 ## Requirements
 
-- Dark Souls II: Scholar of the First Sin (64-bit), the current Steam version (exe timestamp `0x6322ef1d`). On any
-  other build the DLL changes nothing and says so in its log.
+- Dark Souls II: Scholar of the First Sin, the current Steam version. On any other version the DLL changes nothing and
+  says so in its log.
 - Windows, or Linux and Steam Deck under Proton.
-- Mod Engine 1 (katalash, 0.1.16), with `blockNetworkAccess=1` to keep the game offline. The game itself doesn't load
-  `version.dll`; Mod Engine's `dinput8.dll` does.
+- Mod Engine 1 (katalash, 0.1.16), with `blockNetworkAccess=1` to keep the game offline.
 
 ## Install and remove
 
@@ -37,12 +35,11 @@ From the release zip, `DS2_CleanLaunch_1.0.zip`:
 
 2. Copy the two files in the zip's `Game` folder, `version.dll` and `DS2_CleanLaunch.ini`, into the same `Game`
    folder.
-3. Start the game. `DS2_CleanLaunch.log`, in the `Game` folder, should say "applied" for offline start, the logo
-   skip and the quit fix, then "clean exit: watching the game's window".
+3. Start the game. `DS2_CleanLaunch.log`, in the `Game` folder, should say "applied" for each fix.
 
 Under Proton, also set the game's launch options to `WINEDLLOVERRIDES="dinput8,version=n,b" %command%`, so Wine loads
-both DLLs from the game folder. If another mod's instructions give `WINEDLLOVERRIDES="dinput8=n,b"` (Guard Parry's do),
-use this line instead: it covers both.
+both DLLs from the game folder. If another mod's instructions give `WINEDLLOVERRIDES="dinput8=n,b"`, use this line
+instead: it covers both.
 
 To remove it, delete `version.dll` and `DS2_CleanLaunch.ini` (and `DS2_CleanLaunch.log`, if there is one) from
 the `Game` folder.
@@ -55,23 +52,22 @@ its default:
 | Setting | Default | |
 | --- | --- | --- |
 | `offline_start` | 1 | 1 = the title screen skips the game server; 0 = the game's own behaviour |
-| `skip_logos` | 1 | 1 = each intro logo ends as it starts, as when skipped with a button; 0 = the game's own behaviour |
-| `quit_fix` | 1 | 1 = at exit, the game's network session manager leaves out of its delete a part whose memory the game has already freed; 0 = the game's own behaviour |
-| `clean_exit` | 1 | 1 = a system error in the 15 s after the game's window closes ends the game with exit code 0; 0 = the game's own behaviour |
+| `skip_logos` | 1 | 1 = no intro logos; 0 = the game's own behaviour |
+| `clean_exit` | 1 | 1 = quitting to the desktop ends cleanly; 0 = the game's own behaviour |
 | `log` | 1 | 1 = write `DS2_CleanLaunch.log` beside the DLL, rewritten at each launch; 0 = no log |
 
-## Tested and known issues
+## Compatibility and known issues
 
-1.0 was tested in game on the Steam version on Windows, with Mod Engine 0.1.16 and Guard Parry, and under Proton
-(SteamOS), with Mod Engine 0.1.16, DS2LightingEngine and Guard Parry: no intro logos or prompt at launch, and quits to
-the desktop with no error box. On Windows the quit fix alone did that, with clean exit off; under Proton clean exit
-ended DS2LightingEngine's crash.
-
-- When clean exit acts, it ends the game at once, so the quit's last sound can be cut short.
+- It replaces no game files, so animation, regulation, param and visual mods don't conflict with it. DLL mods that Mod
+  Engine chains, and a `dxgi.dll` renderer, load separately and don't conflict either.
 - The `Game` folder holds one `version.dll`: a mod that installs its own `version.dll` there can't be used alongside
   this one.
-- Before changing anything, it checks that the game code it patches is the game's own. If another mod has changed the
-  same place, it leaves it alone and says so in its log.
+- If another mod has already changed the same part of the game's code, that fix stays off, and the log says so.
+- When clean exit ends another mod's crash, the game closes at once, so its last sound can be cut short.
+
+## Tested
+
+1.0 was tested with the Steam version on Windows and on SteamOS (Proton), with Mod Engine 0.1.16.
 
 ## Build
 
