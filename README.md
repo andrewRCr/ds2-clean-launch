@@ -71,6 +71,9 @@ own exe. The second builds the release zip, `DS2_StartQuitFixes_1.0.zip`, and ch
 in game (1.0: sha256 `e2c8d7aa046cdef5…`; the build is reproducible) and the notices in `THIRD-PARTY.md` against the
 toolchain's own files.
 
+CI (`.github/workflows/ci.yml`) does both at every push: the tests on Windows, without `--exe`, and the release build
+on Linux with the same llvm-mingw, which fails unless the DLL matches.
+
 ## License and credits
 
 MIT (`LICENSE`); `src/modkit/` carries its own MIT `LICENSE`. Third-party software is listed in `THIRD-PARTY.md`,
