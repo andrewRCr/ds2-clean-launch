@@ -1,7 +1,7 @@
-# DS2 Start & Quit Fixes
+# DS2 Clean Launch
 
 Two small fixes for Dark Souls II: Scholar of the First Sin, in one `version.dll`, each switchable in
-`DS2_StartQuitFixes.ini`:
+`DS2_CleanLaunch.ini`:
 
 - **Offline start.** The title screen no longer tries the game server, so there is no connecting wait and no retry
   prompt, at launch or after quitting to the title.
@@ -21,32 +21,32 @@ with offline start on, the game never logs in to its server.
 
 ## Install and remove
 
-From the release zip, `DS2_StartQuitFixes_1.0.zip`:
+From the release zip, `DS2_CleanLaunch_1.0.zip`:
 
 1. Install Mod Engine: put its `dinput8.dll` and `modengine.ini` in the game's `Game` folder, beside
    `DarkSoulsII.exe`, and in `modengine.ini` set `blockNetworkAccess=1`.
-2. Copy the two files in the zip's `Game` folder, `version.dll` and `DS2_StartQuitFixes.ini`, into the same `Game`
+2. Copy the two files in the zip's `Game` folder, `version.dll` and `DS2_CleanLaunch.ini`, into the same `Game`
    folder.
-3. Start the game. `DS2_StartQuitFixes.log`, in the `Game` folder, should say "offline start: no server login
+3. Start the game. `DS2_CleanLaunch.log`, in the `Game` folder, should say "offline start: no server login
    applied; no offline notice applied" and "clean exit: watching the game's window".
 
 Under Proton, also set the game's launch options to `WINEDLLOVERRIDES="dinput8,version=n,b" %command%`, so Wine loads
 both DLLs from the game folder. If another mod's instructions give `WINEDLLOVERRIDES="dinput8=n,b"` (Guard Parry's do),
 use this line instead: it covers both.
 
-To remove it, delete `version.dll` and `DS2_StartQuitFixes.ini` (and `DS2_StartQuitFixes.log`, if there is one) from
+To remove it, delete `version.dll` and `DS2_CleanLaunch.ini` (and `DS2_CleanLaunch.log`, if there is one) from
 the `Game` folder.
 
 ## Settings
 
-`DS2_StartQuitFixes.ini`, beside the DLL in the game's `Game` folder, read when the game starts; a missing line uses
+`DS2_CleanLaunch.ini`, beside the DLL in the game's `Game` folder, read when the game starts; a missing line uses
 its default:
 
 | Setting | Default | |
 | --- | --- | --- |
 | `offline_start` | 1 | 1 = the title screen skips the game server; 0 = the game's own behaviour |
 | `clean_exit` | 1 | 1 = end the game cleanly at the quit crash; 0 = the game's own behaviour |
-| `log` | 1 | 1 = write `DS2_StartQuitFixes.log` beside the DLL, rewritten at each launch; 0 = no log |
+| `log` | 1 | 1 = write `DS2_CleanLaunch.log` beside the DLL, rewritten at each launch; 0 = no log |
 
 ## Tested and known issues
 
@@ -67,7 +67,7 @@ With llvm-mingw 20261117 (UCRT, `x86_64-w64-mingw32-clang++`), and Wine on Linux
     python3 release.py <x86_64-w64-mingw32-clang++> <out dir>
 
 The first builds `version.dll` into `build/` and runs the tests; `--exe` adds the patches checked against the game's
-own exe. The second builds the release zip, `DS2_StartQuitFixes_1.0.zip`, and checks the DLL against the build tested
+own exe. The second builds the release zip, `DS2_CleanLaunch_1.0.zip`, and checks the DLL against the build tested
 in game (1.0: sha256 `e2c8d7aa046cdef5…`; the build is reproducible) and the notices in `THIRD-PARTY.md` against the
 toolchain's own files.
 

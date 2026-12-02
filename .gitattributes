@@ -1,2 +1,2 @@
 # the settings file ships with Windows line endings
-DS2_StartQuitFixes.ini text eol=crlf
+DS2_CleanLaunch.ini text eol=crlf

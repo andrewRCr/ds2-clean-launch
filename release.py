@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 
-# release.py: build the DS2 Start & Quit Fixes release for Dark Souls II: Scholar of the First Sin
+# release.py: build the DS2 Clean Launch release for Dark Souls II: Scholar of the First Sin
 #
 #   release.py <x86_64-w64-mingw32-clang++> <out dir>
 #
@@ -9,8 +9,8 @@
 # (tests/run.py) and checked by checksum against the build tested in game. the DLL links parts of the toolchain's
 # runtime statically, so THIRD-PARTY.md's notices are checked against the toolchain's own files.
 #
-# out: <out>/DS2_StartQuitFixes_<version>.zip, holding Game/ (version.dll, and DS2_StartQuitFixes.ini from the
-# project), the two files that go in the game's Game folder; DS2_StartQuitFixes_README.txt (README-release.txt),
+# out: <out>/DS2_CleanLaunch_<version>.zip, holding Game/ (version.dll, and DS2_CleanLaunch.ini from the
+# project), the two files that go in the game's Game folder; DS2_CleanLaunch_README.txt (README-release.txt),
 # LICENSE.txt and THIRD-PARTY.md. text files get Windows line endings. the archive is read back. standard library
 # only.
 
@@ -27,9 +27,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, 'tests'))
 from run import FLAGS, DLL_FLAGS, MOD   # noqa: E402  the tests' build, so the release is the tested build
 
-NAME = 'DS2 Start & Quit Fixes'
+NAME = 'DS2 Clean Launch'
 VERSION = '1.0'
-BASE = 'DS2_StartQuitFixes'
+BASE = 'DS2_CleanLaunch'
 DLL_SHA = 'e2c8d7aa046cdef5'        # src/ at VERSION "1.0", llvm-mingw 20261117
 LOCAL_NOW = time.localtime()[:6]
 

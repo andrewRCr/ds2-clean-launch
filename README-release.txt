@@ -19,9 +19,9 @@ REQUIREMENTS
 INSTALL
 1. Install Mod Engine: put its dinput8.dll and modengine.ini in the game's Game folder, beside DarkSoulsII.exe, and
    in modengine.ini set blockNetworkAccess=1.
-2. Copy the two files in this archive's Game folder, version.dll and DS2_StartQuitFixes.ini, into the same Game
+2. Copy the two files in this archive's Game folder, version.dll and DS2_CleanLaunch.ini, into the same Game
    folder.
-3. Start the game. DS2_StartQuitFixes.log, in the Game folder, should say "offline start: no server login applied; no
+3. Start the game. DS2_CleanLaunch.log, in the Game folder, should say "offline start: no server login applied; no
    offline notice applied" and "clean exit: watching the game's window".
 On Linux or Steam Deck (Proton), also set the game's launch options to:
      WINEDLLOVERRIDES="dinput8,version=n,b" %command%
@@ -29,9 +29,9 @@ If another mod's instructions give WINEDLLOVERRIDES="dinput8=n,b" (Guard Parry's
 covers both.
 
 UNINSTALL
-Delete version.dll and DS2_StartQuitFixes.ini (and DS2_StartQuitFixes.log, if there is one) from the Game folder.
+Delete version.dll and DS2_CleanLaunch.ini (and DS2_CleanLaunch.log, if there is one) from the Game folder.
 
-SETTINGS (DS2_StartQuitFixes.ini, beside version.dll; read when the game starts)
+SETTINGS (DS2_CleanLaunch.ini, beside version.dll; read when the game starts)
 - offline_start=0 turns offline start off: the title screen goes back to the game's own behaviour.
 - clean_exit=0 turns clean exit off.
 - log=0 writes no log. The log is rewritten at each launch.

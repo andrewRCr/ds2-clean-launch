@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 
-# run.py: build DS2 Start & Quit Fixes' DLL and its tests, and run them
+# run.py: build DS2 Clean Launch' DLL and its tests, and run them
 #
 #   run.py <x86_64-w64-mingw32-clang++> [--wine <wine>] [--exe <DarkSoulsII.exe>] [case ...]
 #
 # builds version.dll into build/ (which Git ignores) as a release is built, and prints its size and sha256; checks
-# that each setting in DS2_StartQuitFixes.ini states the value it ships as its default; compiles each header of the
-# mod on its own; builds startquitfixes_test.exe and runs it, under Wine when not on Windows (wine
+# that each setting in DS2_CleanLaunch.ini states the value it ships as its default; compiles each header of the
+# mod on its own; builds cleanlaunch_test.exe and runs it, under Wine when not on Windows (wine
 # from PATH, or --wine; WINEPREFIX as set in the environment, with WINEDLLOVERRIDES set so Wine loads this
 # version.dll rather than its own). --exe gives the game's own DarkSoulsII.exe, for the case that patches the real
 # game's code; without it those cases are skipped. exit status 0 if everything passes.
@@ -70,8 +70,8 @@ def main():
         data = f.read()
     print(f'built version.dll: {len(data)} bytes, sha256 {hashlib.sha256(data).hexdigest()[:16]}', flush=True)
     failed = 0
-    ok = states_its_defaults(os.path.join(PROJECT, 'DS2_StartQuitFixes.ini'))
-    print(f'{"ok  " if ok else "FAIL"}  DS2_StartQuitFixes.ini states each shipped value as its default', flush=True)
+    ok = states_its_defaults(os.path.join(PROJECT, 'DS2_CleanLaunch.ini'))
+    print(f'{"ok  " if ok else "FAIL"}  DS2_CleanLaunch.ini states each shipped value as its default', flush=True)
     failed += not ok
     with tempfile.TemporaryDirectory() as tmp:
         for h in sorted(f for f in os.listdir(SRC) if f.endswith('.hpp')):
@@ -83,8 +83,8 @@ def main():
             if r.returncode:
                 print(r.stderr)
                 failed += 1
-    exe = os.path.join(out, 'startquitfixes_test.exe')
-    subprocess.run([cxx, *FLAGS, '-static', '-o', exe, os.path.join(HERE, 'startquitfixes_test.cpp'),
+    exe = os.path.join(out, 'cleanlaunch_test.exe')
+    subprocess.run([cxx, *FLAGS, '-static', '-o', exe, os.path.join(HERE, 'cleanlaunch_test.cpp'),
                     os.path.join(SRC, 'offline_start.cpp'), os.path.join(SRC, 'skip_logos.cpp'),
                     os.path.join(SRC, 'quit_fix.cpp'), '-lshell32'],
                    check=True)

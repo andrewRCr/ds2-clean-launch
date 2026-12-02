@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-// startquitfixes_test.cpp: DS2 Start & Quit Fixes' tests, one function per case
+// cleanlaunch_test.cpp: DS2 Clean Launch' tests, one function per case
 //
-//   startquitfixes_test.exe --dll <version.dll> [--exe <DarkSoulsII.exe>] [case ...]
+//   cleanlaunch_test.exe --dll <version.dll> [--exe <DarkSoulsII.exe>] [case ...]
 //
 // the offline-start, logo-skip and quit-fix patches run against a made-up image of the game's memory, and against the
 // real game's exe when --exe gives it, mapped here as Windows would map it; the quit fix's hook also runs, on a
@@ -319,11 +319,11 @@ static int load_dll(const char *name, const char *ini, char *log, size_t size, b
     *exists = false;
     GetModuleFileNameW(nullptr, self, MAX_PATH);
     GetTempPathW(MAX_PATH, path);
-    _snwprintf(dir, MAX_PATH, L"%lssqf_test_%hs_%lu", path, name, GetCurrentProcessId());
+    _snwprintf(dir, MAX_PATH, L"%lscleanlaunch_test_%hs_%lu", path, name, GetCurrentProcessId());
     CreateDirectoryW(dir, nullptr);
     _snwprintf(path, MAX_PATH, L"%ls\\version.dll", dir);
     if (!CopyFileW(g_dll, path, FALSE)) return -1;
-    _snwprintf(path, MAX_PATH, L"%ls\\DS2_StartQuitFixes.ini", dir);
+    _snwprintf(path, MAX_PATH, L"%ls\\DS2_CleanLaunch.ini", dir);
     DeleteFileW(path);
     if (ini) {
         HANDLE f = CreateFileW(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
@@ -331,7 +331,7 @@ static int load_dll(const char *name, const char *ini, char *log, size_t size, b
         WriteFile(f, ini, (DWORD)strlen(ini), &w, nullptr);
         CloseHandle(f);
     }
-    _snwprintf(path, MAX_PATH, L"%ls\\DS2_StartQuitFixes.log", dir);
+    _snwprintf(path, MAX_PATH, L"%ls\\DS2_CleanLaunch.log", dir);
     DeleteFileW(path);
     _snwprintf(cmd, 3 * MAX_PATH, L"\"%ls\" --host \"%ls\"", self, dir);
     STARTUPINFOW si = {};
@@ -391,7 +391,7 @@ static void the_dll_logs_its_settings_and_changes_nothing_in_another_program() {
     char log[4096];
     bool exists;
     CHECK(load_dll("settings", nullptr, log, sizeof log, &exists) == 0);
-    CHECK(strstr(log, "DS2 Start & Quit Fixes 1.0, ") != nullptr);
+    CHECK(strstr(log, "DS2 Clean Launch 1.0, ") != nullptr);
     CHECK(strstr(log, ": offline_start=1 skip_logos=1 quit_fix=1 clean_exit=1\n") != nullptr);
     CHECK(strstr(log, "not the supported game version (timestamp 6322ef1d); nothing changed\n") != nullptr);
 }

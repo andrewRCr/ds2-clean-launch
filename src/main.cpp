@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 
-// main.cpp: DS2 Start & Quit Fixes for Dark Souls II: Scholar of the First Sin: the DLL's entry point, its settings
+// main.cpp: DS2 Clean Launch for Dark Souls II: Scholar of the First Sin: the DLL's entry point, its settings
 // and its log
 //
-// four fixes, each on or off in DS2_StartQuitFixes.ini beside the DLL: offline start (offline_start.cpp), the logo
+// four fixes, each on or off in DS2_CleanLaunch.ini beside the DLL: offline start (offline_start.cpp), the logo
 // skip (skip_logos.cpp), the quit fix (quit_fix.cpp) and clean exit (clean_exit.cpp). all apply only to the game build
 // in game.hpp. offline start and the logo skip have to change the game's code before any of it runs, so they are
 // applied in the entry point itself, with no Windows calls but kernel32's, and the quit fix with them; clean exit runs
 // on the DLL's own thread. log:
-// DS2_StartQuitFixes.log beside the DLL (log=1), rewritten at each launch.
+// DS2_CleanLaunch.log beside the DLL (log=1), rewritten at each launch.
 
 #define WIN32_LEAN_AND_MEAN
 #include "clean_exit.hpp"
@@ -27,7 +27,7 @@
 
 namespace {
 
-// DS2_StartQuitFixes.ini
+// DS2_CleanLaunch.ini
 struct Settings {
     bool offline_start = true;  // offline_start=1
     bool skip_logos = true;     // skip_logos=1
@@ -57,7 +57,7 @@ Settings read_settings(const wchar_t *path) {
 
 DWORD WINAPI worker(LPVOID) {
     wchar_t path[1100];
-    _snwprintf(path, 1100, L"%lsDS2_StartQuitFixes.log", g_dir);
+    _snwprintf(path, 1100, L"%lsDS2_CleanLaunch.log", g_dir);
     modkit::log::Options lo;
     lo.path = path;
     lo.level = g_found && g_settings.log ? 1 : 0;
@@ -66,7 +66,7 @@ DWORD WINAPI worker(LPVOID) {
     SYSTEMTIME t;
     GetLocalTime(&t);
     modkit::log::line(1,
-                      "DS2 Start & Quit Fixes %s, %04u-%02u-%02u: offline_start=%d skip_logos=%d quit_fix=%d "
+                      "DS2 Clean Launch %s, %04u-%02u-%02u: offline_start=%d skip_logos=%d quit_fix=%d "
                       "clean_exit=%d",
                       VERSION, t.wYear, t.wMonth, t.wDay, g_settings.offline_start, g_settings.skip_logos,
                       g_settings.quit_fix, g_settings.clean_exit);
@@ -100,7 +100,7 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         // log, rather than reading or writing somewhere else
         wchar_t path[1100];
         g_found = modkit::ini::module_dir(inst, g_dir, 1024);
-        _snwprintf(path, 1100, L"%lsDS2_StartQuitFixes.ini", g_dir);
+        _snwprintf(path, 1100, L"%lsDS2_CleanLaunch.ini", g_dir);
         if (g_found) g_settings = read_settings(path);
         uint8_t *base = (uint8_t *)GetModuleHandleW(nullptr);
         g_supported = modkit::pe_timestamp(base) == game::EXPECT_TIMESTAMP;

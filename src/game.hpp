@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// game.hpp: the one game build DS2 Start & Quit Fixes is made for: the code it patches and hooks, and the window it
+// game.hpp: the one game build DS2 Clean Launch is made for: the code it patches and hooks, and the window it
 // watches
 //
 // Dark Souls II: Scholar of the First Sin, the Steam build with PE timestamp 0x6322ef1d. addresses are RVAs (offsets

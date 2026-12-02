@@ -1,6 +1,6 @@
 # Third-party software
 
-DS2 Start & Quit Fixes' source holds no one else's code. The release holds others' code only where the compiler links
+DS2 Clean Launch' source holds no one else's code. The release holds others' code only where the compiler links
 it into the DLL, and this file, which the release ships, gives that code's notices under Notices.
 
 - **MinGW-w64 runtime**, as shipped with llvm-mingw 20261117: the compiler links parts of it into `version.dll`. Some
