@@ -78,7 +78,7 @@ With llvm-mingw 20261117 (UCRT, `x86_64-w64-mingw32-clang++`), and Wine on Linux
 
 The first builds `version.dll` into `build/` and runs the tests; `--exe` adds the patches checked against the game's
 own exe. The second builds the release zip, `DS2_CleanLaunch_1.0.zip`, and checks the DLL against the build tested
-in game (1.0: sha256 `1fd58c79323a107a…`; the build is reproducible) and the notices in `THIRD-PARTY.md` against the
+in game (1.0: sha256 `02604f01527b45ef…`; the build is reproducible) and the notices in `THIRD-PARTY.md` against the
 toolchain's own files.
 
 CI (`.github/workflows/ci.yml`) does both at every push: the tests on Windows, without `--exe`, and the release build

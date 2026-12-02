@@ -30,7 +30,7 @@ from run import FLAGS, DLL_FLAGS, MOD   # noqa: E402  the tests' build, so the r
 NAME = 'DS2 Clean Launch'
 VERSION = '1.0'
 BASE = 'DS2_CleanLaunch'
-DLL_SHA = '1fd58c79323a107a'        # src/ at VERSION "1.0", llvm-mingw 20261117
+DLL_SHA = '02604f01527b45ef'        # src/ at VERSION "1.0", llvm-mingw 20261117
 LOCAL_NOW = time.localtime()[:6]
 
 
