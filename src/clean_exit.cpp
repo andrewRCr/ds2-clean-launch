@@ -2,18 +2,22 @@
 
 // clean_exit.cpp: when the game crashes while quitting, end it cleanly instead of leaving an error box
 //
-// under Proton, with DS2LightingEngine's dxgi.dll, quitting saves, destroys the game's window and then crashes: an
-// access violation about 250 ms after the window's WM_DESTROY, a second one in the game's main loop, then an error box.
-// the game has saved before its window goes, and saves nothing after. so nothing is caught until the window gets
-// WM_DESTROY, which happens only when quitting; for ARMED_MS after that, the first error exception ends the process
-// with exit code 0. a crash during play still shows as one.
+// the game's own crash at quit is stopped by quit_fix.cpp. this is for a crash in another mod's code as the game shuts
+// down: under Proton, DS2LightingEngine's dxgi.dll calls through a graphics object of its own that is already gone,
+// about 250 ms after the game's window gets WM_DESTROY, and the game is left with an error box. the game has saved
+// before its window goes, and saves nothing after. so nothing is caught until the window gets WM_DESTROY, which happens
+// only when quitting; for ARMED_MS after that, the first system error ends the process with exit code 0. a C++
+// exception, such as the ones the game's graphics teardown throws and catches on Windows, is left to the game, and a
+// crash during play still shows as one.
 
 #define WIN32_LEAN_AND_MEAN
 #include "clean_exit.hpp"
 
 #include "game.hpp"
 #include "modkit/log.hpp"
+#include "modkit/mem.hpp"
 
+#include <stdio.h>
 #include <string.h>
 
 namespace clean_exit {
@@ -21,6 +25,11 @@ namespace {
 
 volatile HWND g_main;          // the game's window, once found
 volatile ULONGLONG g_armed_at;  // GetTickCount64() when it got WM_DESTROY; 0 while playing
+uintptr_t g_game, g_game_end;   // the exe's image, for faults logged as offsets into it
+volatile LONG g_passed;         // exceptions logged as left to the game while quitting
+
+// how many exceptions left to the game while quitting are logged
+constexpr LONG PASSED_LOGGED = 4;
 
 // every message sent to a window of the game's window thread, before the window gets it
 LRESULT CALLBACK h_callwnd(int code, WPARAM wp, LPARAM lp) {
@@ -36,14 +45,35 @@ LRESULT CALLBACK h_callwnd(int code, WPARAM wp, LPARAM lp) {
     return CallNextHookEx(nullptr, code, wp, lp);
 }
 
+// the PE header's SizeOfImage of the image at base, or 0 if it can't be read
+uint32_t image_size(const uint8_t *base) {
+    uint32_t pe = 0, size = 0;
+    if (!modkit::read(base + 0x3c, &pe) || !modkit::read(base + pe + 0x50, &size)) return 0;
+    return size;
+}
+
+// where an exception happened, as an offset into the exe when it's there. no loader calls, since the loader may hold
+// its lock at a crash
+void where_text(uintptr_t at, char *out, size_t n) {
+    if (at >= g_game && at < g_game_end) snprintf(out, n, "DarkSoulsII.exe+%llx", (unsigned long long)(at - g_game));
+    else snprintf(out, n, "%p", (void *)at);
+}
+
 // sees exceptions in the process before the game's own handlers. the log is written as each line comes (never
 // queued), so the last line is in the file before the process ends. try_line, because the crash may have come while
 // this same thread was writing a line: it then drops the line rather than wait forever for itself.
 LONG WINAPI veh(EXCEPTION_POINTERS *ep) {
     DWORD code = ep->ExceptionRecord->ExceptionCode;
-    if (!ends_game(code, g_armed_at, GetTickCount64())) return EXCEPTION_CONTINUE_SEARCH;
-    modkit::log::try_line(1, "quit crash (exception %08lx at %p): ending the game", code,
-                          ep->ExceptionRecord->ExceptionAddress);
+    ULONGLONG armed_at = g_armed_at;
+    if (!armed_at) return EXCEPTION_CONTINUE_SEARCH;
+    char where[48];
+    where_text((uintptr_t)ep->ExceptionRecord->ExceptionAddress, where, sizeof where);
+    if (!ends_game(code, armed_at, GetTickCount64())) {
+        if (code >= 0x80000000u && InterlockedIncrement(&g_passed) <= PASSED_LOGGED)
+            modkit::log::try_line(1, "while quitting: exception %08lx at %s, left to the game", code, where);
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    modkit::log::try_line(1, "quit crash (exception %08lx at %s): ending the game", code, where);
     TerminateProcess(GetCurrentProcess(), 0);
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -61,6 +91,8 @@ BOOL CALLBACK find_main(HWND h, LPARAM lp) {
 }  // namespace
 
 void run(HMODULE self) {
+    g_game = (uintptr_t)GetModuleHandleW(nullptr);
+    g_game_end = g_game + image_size((const uint8_t *)g_game);
     if (!AddVectoredExceptionHandler(1, veh)) {
         modkit::log::line(1, "clean exit: couldn't add the exception handler; not applied");
         return;

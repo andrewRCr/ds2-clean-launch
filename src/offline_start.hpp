@@ -4,16 +4,13 @@
 
 #pragma once
 
+#include "patch.hpp"
+
 #include <stdint.h>
 
 namespace offline_start {
 
-/// what became of one patch
-enum class Patch {
-    not_tried,  ///< not applied: an earlier patch wasn't
-    differs,    ///< not applied: the game's code there isn't as expected
-    applied,    ///< applied
-};
+using ::Patch;
 
 /// what apply() did
 struct Result {
@@ -22,8 +19,8 @@ struct Result {
 };
 
 /// patch the title's user-policy step in the game's code at base, in memory only, each patch only where the game's
-/// code is exactly as expected; the second only if the first was applied. call it before the game's code runs: from
-/// the DLL's entry point.
+/// code is exactly as expected; the second only if the first was applied or already made. call it before the game's
+/// code runs: from the DLL's entry point.
 Result apply(uint8_t *base);
 
 }  // namespace offline_start

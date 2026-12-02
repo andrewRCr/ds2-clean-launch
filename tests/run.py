@@ -10,7 +10,7 @@
 # mod on its own; builds startquitfixes_test.exe and runs it, under Wine when not on Windows (wine
 # from PATH, or --wine; WINEPREFIX as set in the environment, with WINEDLLOVERRIDES set so Wine loads this
 # version.dll rather than its own). --exe gives the game's own DarkSoulsII.exe, for the case that patches the real
-# game's code; without it that case is skipped. exit status 0 if everything passes.
+# game's code; without it those cases are skipped. exit status 0 if everything passes.
 
 import hashlib
 import os
@@ -23,7 +23,7 @@ PROJECT = os.path.dirname(HERE)
 SRC = os.path.join(PROJECT, 'src')
 FLAGS = ['-std=c++20', '-fno-exceptions', '-fno-rtti', '-O2', '-Wall', '-Wextra', '-Wdocumentation', '-Werror']
 DLL_FLAGS = ['-shared', '-static', '-s', '-Wl,--no-insert-timestamp']
-MOD = ['main.cpp', 'offline_start.cpp', 'clean_exit.cpp', 'version_proxy.cpp']
+MOD = ['main.cpp', 'offline_start.cpp', 'skip_logos.cpp', 'quit_fix.cpp', 'clean_exit.cpp', 'version_proxy.cpp']
 
 
 def windows_path(path):
@@ -85,7 +85,9 @@ def main():
                 failed += 1
     exe = os.path.join(out, 'startquitfixes_test.exe')
     subprocess.run([cxx, *FLAGS, '-static', '-o', exe, os.path.join(HERE, 'startquitfixes_test.cpp'),
-                    os.path.join(SRC, 'offline_start.cpp'), '-lshell32'], check=True)
+                    os.path.join(SRC, 'offline_start.cpp'), os.path.join(SRC, 'skip_logos.cpp'),
+                    os.path.join(SRC, 'quit_fix.cpp'), '-lshell32'],
+                   check=True)
     targs = ['--dll', windows_path(dll)]
     if opts['--exe']:
         targs += ['--exe', windows_path(opts['--exe'])]

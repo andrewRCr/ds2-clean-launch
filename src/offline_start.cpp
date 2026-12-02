@@ -13,35 +13,17 @@
 #include "offline_start.hpp"
 
 #include "game.hpp"
-#include "modkit/check.hpp"
-
-#include <windows.h>
-#include <string.h>
+#include "patch.hpp"
 
 namespace offline_start {
-namespace {
-
-// write `with` at write_rva if the bytes at check_rva are `expect`
-template <size_t N, size_t M>
-Patch patch(uint8_t *base, uint32_t check_rva, const uint8_t (&expect)[N], uint32_t write_rva,
-            const uint8_t (&with)[M]) {
-    DWORD old;
-    if (!modkit::bytes_at(base, check_rva, expect)) return Patch::differs;
-    if (!VirtualProtect(base + write_rva, M, PAGE_EXECUTE_READWRITE, &old)) return Patch::differs;
-    memcpy(base + write_rva, with, M);
-    VirtualProtect(base + write_rva, M, old, &old);
-    FlushInstructionCache(GetCurrentProcess(), base + write_rva, M);
-    return Patch::applied;
-}
-
-}  // namespace
 
 Result apply(uint8_t *base) {
     Result r = {Patch::not_tried, Patch::not_tried};
-    r.no_login = patch(base, game::RVA_POLICY_TEST, game::POLICY_TEST, game::RVA_POLICY_JUMP, game::POLICY_JUMP_NOPS);
-    if (r.no_login == Patch::applied)
+    r.no_login =
+        patch_code(base, game::RVA_POLICY_TEST, game::POLICY_TEST, game::RVA_POLICY_JUMP, game::POLICY_JUMP_NOPS);
+    if (r.no_login == Patch::applied || r.no_login == Patch::already)
         r.no_notice =
-            patch(base, game::RVA_OFFLINE_NEXT, game::OFFLINE_NEXT, game::RVA_OFFLINE_TARGET, game::TITLE_MENU);
+            patch_code(base, game::RVA_OFFLINE_NEXT, game::OFFLINE_NEXT, game::RVA_OFFLINE_TARGET, game::TITLE_MENU);
     return r;
 }
 

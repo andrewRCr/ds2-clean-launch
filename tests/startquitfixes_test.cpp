@@ -4,8 +4,9 @@
 //
 //   startquitfixes_test.exe --dll <version.dll> [--exe <DarkSoulsII.exe>] [case ...]
 //
-// the offline-start patches run against a made-up image of the game's memory, and against the real game's exe when
-// --exe gives it, mapped here as Windows would map it. clean exit's rule is called directly. the built DLL is loaded
+// the offline-start, logo-skip and quit-fix patches run against a made-up image of the game's memory, and against the
+// real game's exe when --exe gives it, mapped here as Windows would map it; the quit fix's hook also runs, on a
+// stand-in for the game's delete. its rule and clean exit's are called directly. the built DLL is loaded
 // as a version.dll, with LoadLibraryW, by a child process of this program, each time from a folder of its own with
 // the settings the case writes; on this program, which isn't the game, it must forward every version.dll function,
 // log its settings and change nothing. runs every case, or only the ones named; exit status 0 if all pass.
@@ -13,6 +14,8 @@
 #include "../src/clean_exit.hpp"
 #include "../src/game.hpp"
 #include "../src/offline_start.hpp"
+#include "../src/quit_fix.hpp"
+#include "../src/skip_logos.hpp"
 #include "../src/modkit/check.hpp"
 
 #include <windows.h>
@@ -40,16 +43,29 @@ static void skip(const char *why) {
 
 // ---- Offline start -----------------------------------------------------------------------------------------------
 
-using offline_start::Patch;
+// the start of the session manager's scalar deleting destructor, made up: a frame (sub rsp, 0x28), no-ops up to the
+// destructor's call, the call as the game has it, then add rsp, 0x28 and ret
+constexpr uint32_t RVA_SM_DELETE = 0xa5b460u;
+// a stand-in for the destructor: mov byte [rcx+0xc8], 1; ret, so a test sees that it ran
+constexpr uint8_t SM_DTOR_STAND_IN[] = {0xc6, 0x81, 0xc8, 0x00, 0x00, 0x00, 0x01, 0xc3};
 
-// a made-up image of the game's memory, holding the code the patches expect, writable as the game's code is not
+// a made-up image of the game's memory, holding the code the patches expect, writable as the game's code is not and
+// executable for the quit fix's stand-ins
 struct Image {
     uint8_t *base;
-    size_t size = 0x100000;
+    size_t size = 0xb00000;
     Image() {
-        base = (uint8_t *)VirtualAlloc(nullptr, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        base = (uint8_t *)VirtualAlloc(nullptr, size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
         memcpy(base + game::RVA_POLICY_TEST, game::POLICY_TEST, sizeof game::POLICY_TEST);
         memcpy(base + game::RVA_OFFLINE_NEXT, game::OFFLINE_NEXT, sizeof game::OFFLINE_NEXT);
+        memcpy(base + game::RVA_LOGO_START, game::LOGO_START, sizeof game::LOGO_START);
+        uint8_t *d = base + RVA_SM_DELETE;
+        memcpy(d, "\x48\x83\xec\x28", 4);
+        memset(d + 4, 0x90, game::RVA_SM_DELETE_CALL - RVA_SM_DELETE - 4);
+        memcpy(base + game::RVA_SM_DELETE_CALL, game::SM_DELETE_CALL, sizeof game::SM_DELETE_CALL);
+        memcpy(base + game::RVA_SM_DELETE_CALL + 5, "\x48\x83\xc4\x28\xc3", 5);
+        memcpy(base + game::RVA_SM_DTOR, SM_DTOR_STAND_IN, sizeof SM_DTOR_STAND_IN);
+        memcpy(base + game::RVA_SM_REPOSITORY_TEST, game::SM_REPOSITORY_TEST, sizeof game::SM_REPOSITORY_TEST);
     }
     ~Image() { VirtualFree(base, 0, MEM_RELEASE); }
 };
@@ -83,6 +99,126 @@ static void offline_start_keeps_the_notice_where_its_code_differs() {
     CHECK(img.base[game::RVA_OFFLINE_TARGET] == 0x2b);
 }
 
+static void offline_start_leaves_a_game_already_patched_alone() {
+    Image img;
+    offline_start::apply(img.base);
+    uint8_t before[16];
+    memcpy(before, img.base + game::RVA_POLICY_TEST, sizeof before);
+    offline_start::Result r = offline_start::apply(img.base);
+    CHECK(r.no_login == Patch::already && r.no_notice == Patch::already);
+    CHECK(patched(img.base));
+    CHECK(!memcmp(before, img.base + game::RVA_POLICY_TEST, sizeof before));
+}
+
+// ---- Logo skip ---------------------------------------------------------------------------------------------------
+
+static void skip_logos_patches_a_made_up_image_of_the_game() {
+    Image img;
+    CHECK(skip_logos::apply(img.base) == Patch::applied);
+    CHECK(img.base[game::RVA_LOGO_RESULT] == 0x04);
+    CHECK(!memcmp(img.base + game::RVA_LOGO_START, game::LOGO_START, 12));  // the fade-in's start is left as it was
+    CHECK(!memcmp(img.base + game::RVA_LOGO_RESULT + 1, "\0\0\0", 3));
+}
+
+static void skip_logos_changes_nothing_where_the_code_differs() {
+    Image img;
+    img.base[game::RVA_LOGO_START + 3] = 0x67;  // the shown branch's animation, not the fade-in's
+    CHECK(skip_logos::apply(img.base) == Patch::differs);
+    CHECK(img.base[game::RVA_LOGO_RESULT] == 0x01);
+}
+
+static void skip_logos_leaves_a_skip_already_made_alone() {
+    Image img;
+    img.base[game::RVA_LOGO_RESULT] = 0x04;
+    CHECK(skip_logos::apply(img.base) == Patch::already);
+    CHECK(img.base[game::RVA_LOGO_RESULT] == 0x04);
+}
+
+// ---- Quit fix ----------------------------------------------------------------------------------------------------
+
+// a session manager, made up: its repository pointer at game::SM_REPOSITORY, and +0xc8 set by the stand-in destructor
+struct SessionManager {
+    alignas(16) uint8_t bytes[0x100] = {};
+    uintptr_t &repository() { return *(uintptr_t *)(bytes + game::SM_REPOSITORY); }
+};
+
+constexpr uintptr_t VTABLE = 0x1411accc0u;
+
+// a repository on a page of its own, starting with vt
+static uintptr_t new_repository(uintptr_t vt) {
+    auto *p = (uintptr_t *)VirtualAlloc(nullptr, 0x1000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    *p = vt;
+    return (uintptr_t)p;
+}
+
+static void quit_fix_forgets_a_repository_whose_memory_is_gone() {
+    SessionManager sm;
+    sm.repository() = new_repository(VTABLE);
+    VirtualFree((void *)sm.repository(), 0, MEM_RELEASE);
+    CHECK(quit_fix::forget_dead_repository(sm.bytes, VTABLE));
+    CHECK(sm.repository() == 0);
+}
+
+static void quit_fix_keeps_a_live_repository() {
+    SessionManager sm;
+    uintptr_t r = new_repository(VTABLE);
+    sm.repository() = r;
+    CHECK(!quit_fix::forget_dead_repository(sm.bytes, VTABLE));
+    CHECK(sm.repository() == r);
+    VirtualFree((void *)r, 0, MEM_RELEASE);
+}
+
+static void quit_fix_forgets_a_repository_that_holds_something_else() {
+    SessionManager sm;
+    uintptr_t r = new_repository(0x1411a4fe0u);  // another class's vtable, where memory was reused
+    sm.repository() = r;
+    CHECK(quit_fix::forget_dead_repository(sm.bytes, VTABLE));
+    CHECK(sm.repository() == 0);
+    VirtualFree((void *)r, 0, MEM_RELEASE);
+}
+
+static void quit_fix_leaves_a_session_manager_without_a_repository_alone() {
+    SessionManager sm;
+    CHECK(!quit_fix::forget_dead_repository(sm.bytes, VTABLE));
+    CHECK(sm.repository() == 0);
+}
+
+// the made-up delete, run as the game runs it on the session manager
+static void run_delete(const Image &img, SessionManager *sm) {
+    ((void (*)(uint8_t *))(img.base + RVA_SM_DELETE))(sm->bytes);
+}
+
+static void quit_fix_hooks_a_made_up_image_of_the_game() {
+    Image img;
+    CHECK(quit_fix::apply(img.base) == Patch::applied);
+    CHECK(img.base[game::RVA_SM_DELETE_CALL] == 0xe8);
+    CHECK(memcmp(img.base + game::RVA_SM_DELETE_CALL, game::SM_DELETE_CALL, 5) != 0);
+    uintptr_t vt = (uintptr_t)img.base + game::RVA_REPOSITORY_VTABLE;
+    SessionManager dead, live;
+    dead.repository() = new_repository(vt);
+    VirtualFree((void *)dead.repository(), 0, MEM_RELEASE);
+    run_delete(img, &dead);
+    CHECK(dead.repository() == 0);
+    CHECK(dead.bytes[0xc8] == 1);  // the game's destructor still ran
+    uintptr_t r = new_repository(vt);
+    live.repository() = r;
+    run_delete(img, &live);
+    CHECK(live.repository() == r);
+    CHECK(live.bytes[0xc8] == 1);
+    VirtualFree((void *)r, 0, MEM_RELEASE);
+}
+
+static void quit_fix_changes_nothing_where_the_code_differs() {
+    Image img;
+    img.base[game::RVA_SM_REPOSITORY_TEST + 3] = 0xc8;  // a test of another field
+    CHECK(quit_fix::apply(img.base) == Patch::differs);
+    CHECK(!memcmp(img.base + game::RVA_SM_DELETE_CALL, game::SM_DELETE_CALL, 5));
+    Image other;
+    other.base[game::RVA_SM_DELETE_CALL + 1] = 0x4d;  // the call already sent elsewhere
+    CHECK(quit_fix::apply(other.base) == Patch::differs);
+    CHECK(other.base[game::RVA_SM_DELETE_CALL + 1] == 0x4d);
+}
+
 // the exe mapped as Windows maps it: its headers and sections at their RVAs. these patches hold no addresses, so its
 // relocations aren't needed.
 static uint8_t *map_exe(const wchar_t *path) {
@@ -103,6 +239,27 @@ static uint8_t *map_exe(const wchar_t *path) {
                sec[i].SizeOfRawData < sec[i].Misc.VirtualSize ? sec[i].SizeOfRawData : sec[i].Misc.VirtualSize);
     VirtualFree(file, 0, MEM_RELEASE);
     return img;
+}
+
+static void skip_logos_patches_the_real_game() {
+    if (!g_exe) return skip("no --exe given");
+    uint8_t *img = map_exe(g_exe);
+    CHECK(img != nullptr);
+    if (!img) return;
+    CHECK(skip_logos::apply(img) == Patch::applied);
+    CHECK(img[game::RVA_LOGO_RESULT] == 0x04);
+    VirtualFree(img, 0, MEM_RELEASE);
+}
+
+static void quit_fix_hooks_the_real_game() {
+    if (!g_exe) return skip("no --exe given");
+    uint8_t *img = map_exe(g_exe);
+    CHECK(img != nullptr);
+    if (!img) return;
+    CHECK(quit_fix::apply(img) == Patch::applied);
+    CHECK(img[game::RVA_SM_DELETE_CALL] == 0xe8);
+    CHECK(memcmp(img + game::RVA_SM_DELETE_CALL, game::SM_DELETE_CALL, 5) != 0);
+    VirtualFree(img, 0, MEM_RELEASE);
 }
 
 static void offline_start_patches_the_real_game() {
@@ -130,6 +287,11 @@ static void a_crash_15_s_after_the_window_closes_doesnt() {
 
 static void a_crash_during_play_doesnt() {
     CHECK(!clean_exit::ends_game(EXCEPTION_ACCESS_VIOLATION, 0, 50000));
+}
+
+static void a_thrown_cpp_exception_doesnt() {
+    CHECK(!clean_exit::ends_game(0xE06D7363u, 50000, 50640));  // MSVC's C++ throw, which the game may catch
+    CHECK(!clean_exit::ends_game(0xE0434352u, 50000, 50640));  // .NET's
 }
 
 static void a_breakpoint_or_warning_doesnt() {
@@ -230,7 +392,7 @@ static void the_dll_logs_its_settings_and_changes_nothing_in_another_program() {
     bool exists;
     CHECK(load_dll("settings", nullptr, log, sizeof log, &exists) == 0);
     CHECK(strstr(log, "DS2 Start & Quit Fixes 1.0, ") != nullptr);
-    CHECK(strstr(log, ": offline_start=1 clean_exit=1\n") != nullptr);
+    CHECK(strstr(log, ": offline_start=1 skip_logos=1 quit_fix=1 clean_exit=1\n") != nullptr);
     CHECK(strstr(log, "not the supported game version (timestamp 6322ef1d); nothing changed\n") != nullptr);
 }
 
@@ -238,14 +400,28 @@ static void the_dll_reads_offline_start_off() {
     char log[4096];
     bool exists;
     CHECK(load_dll("offlineoff", "[main]\r\noffline_start=0\r\n", log, sizeof log, &exists) == 0);
-    CHECK(strstr(log, ": offline_start=0 clean_exit=1\n") != nullptr);
+    CHECK(strstr(log, ": offline_start=0 skip_logos=1 quit_fix=1 clean_exit=1\n") != nullptr);
 }
 
 static void the_dll_reads_clean_exit_off() {
     char log[4096];
     bool exists;
     CHECK(load_dll("cleanoff", "[main]\r\nclean_exit=0\r\n", log, sizeof log, &exists) == 0);
-    CHECK(strstr(log, ": offline_start=1 clean_exit=0\n") != nullptr);
+    CHECK(strstr(log, ": offline_start=1 skip_logos=1 quit_fix=1 clean_exit=0\n") != nullptr);
+}
+
+static void the_dll_reads_quit_fix_off() {
+    char log[4096];
+    bool exists;
+    CHECK(load_dll("quitoff", "[main]\r\nquit_fix=0\r\n", log, sizeof log, &exists) == 0);
+    CHECK(strstr(log, ": offline_start=1 skip_logos=1 quit_fix=0 clean_exit=1\n") != nullptr);
+}
+
+static void the_dll_reads_skip_logos_off() {
+    char log[4096];
+    bool exists;
+    CHECK(load_dll("logosoff", "[main]\r\nskip_logos=0\r\n", log, sizeof log, &exists) == 0);
+    CHECK(strstr(log, ": offline_start=1 skip_logos=0 quit_fix=1 clean_exit=1\n") != nullptr);
 }
 
 static void the_dll_writes_no_log_with_log_0() {
@@ -267,15 +443,30 @@ static const Case CASES[] = {
     CASE(offline_start_patches_a_made_up_image_of_the_game),
     CASE(offline_start_changes_nothing_where_the_login_code_differs),
     CASE(offline_start_keeps_the_notice_where_its_code_differs),
+    CASE(offline_start_leaves_a_game_already_patched_alone),
     CASE(offline_start_patches_the_real_game),
+    CASE(skip_logos_patches_a_made_up_image_of_the_game),
+    CASE(skip_logos_changes_nothing_where_the_code_differs),
+    CASE(skip_logos_leaves_a_skip_already_made_alone),
+    CASE(skip_logos_patches_the_real_game),
+    CASE(quit_fix_forgets_a_repository_whose_memory_is_gone),
+    CASE(quit_fix_keeps_a_live_repository),
+    CASE(quit_fix_forgets_a_repository_that_holds_something_else),
+    CASE(quit_fix_leaves_a_session_manager_without_a_repository_alone),
+    CASE(quit_fix_hooks_a_made_up_image_of_the_game),
+    CASE(quit_fix_changes_nothing_where_the_code_differs),
+    CASE(quit_fix_hooks_the_real_game),
     CASE(a_crash_soon_after_the_window_closes_ends_the_game),
     CASE(a_crash_15_s_after_the_window_closes_doesnt),
     CASE(a_crash_during_play_doesnt),
+    CASE(a_thrown_cpp_exception_doesnt),
     CASE(a_breakpoint_or_warning_doesnt),
     CASE(the_dll_forwards_every_version_function),
     CASE(the_dll_logs_its_settings_and_changes_nothing_in_another_program),
     CASE(the_dll_reads_offline_start_off),
     CASE(the_dll_reads_clean_exit_off),
+    CASE(the_dll_reads_skip_logos_off),
+    CASE(the_dll_reads_quit_fix_off),
     CASE(the_dll_writes_no_log_with_log_0),
 };
 
