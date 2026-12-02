@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// quit_fix.cpp: the game no longer crashes as it quits when Mod Engine blocks its network access
+// quit_fix.cpp: the game no longer crashes as it quits when Mod Engine blocks its network access (part of clean exit)
 //
 // the game keeps its network session manager (DLNRD::SessionManager) in a static object and deletes it at exit; it
 // holds a repository (DLNRD::SessionManagerRepository) in memory the game frees as it shuts down. with its network up,
@@ -29,7 +29,7 @@ void h_sm_dtor(uint8_t *session_manager) {
     uintptr_t repository = 0;
     modkit::read(session_manager + game::SM_REPOSITORY, &repository);
     if (forget_dead_repository(session_manager, g_vtable))
-        modkit::log::line(1, "quit fix: the session manager's repository (%p) was already freed; left out of its "
+        modkit::log::line(1, "clean exit: the session manager's repository (%p) was already freed; left out of its "
                              "delete",
                           (void *)repository);
     ((void (*)(uint8_t *))g_dtor)(session_manager);

@@ -3,11 +3,11 @@
 // main.cpp: DS2 Clean Launch for Dark Souls II: Scholar of the First Sin: the DLL's entry point, its settings
 // and its log
 //
-// four fixes, each on or off in DS2_CleanLaunch.ini beside the DLL: offline start (offline_start.cpp), the logo
-// skip (skip_logos.cpp), the quit fix (quit_fix.cpp) and clean exit (clean_exit.cpp). all apply only to the game build
-// in game.hpp. offline start and the logo skip have to change the game's code before any of it runs, so they are
-// applied in the entry point itself, with no Windows calls but kernel32's, and the quit fix with them; clean exit runs
-// on the DLL's own thread. log:
+// three fixes, each on or off in DS2_CleanLaunch.ini beside the DLL: offline start (offline_start.cpp), the logo skip
+// (skip_logos.cpp) and clean exit, which is two parts: the fix for the game's own crash at quit (quit_fix.cpp) and the
+// catch for another mod's (clean_exit.cpp). all apply only to the game build in game.hpp. offline start and the logo
+// skip have to change the game's code before any of it runs, so they are applied in the entry point itself, with no
+// Windows calls but kernel32's, and the quit fix with them; the catch runs on the DLL's own thread. log:
 // DS2_CleanLaunch.log beside the DLL (log=1), rewritten at each launch.
 
 #define WIN32_LEAN_AND_MEAN
@@ -31,7 +31,6 @@ namespace {
 struct Settings {
     bool offline_start = true;  // offline_start=1
     bool skip_logos = true;     // skip_logos=1
-    bool quit_fix = true;       // quit_fix=1
     bool clean_exit = true;     // clean_exit=1
     bool log = true;            // log=1
 };
@@ -49,7 +48,6 @@ Settings read_settings(const wchar_t *path) {
     Settings s;
     s.offline_start = modkit::ini::get_int(path, L"main", L"offline_start", 1) != 0;
     s.skip_logos = modkit::ini::get_int(path, L"main", L"skip_logos", 1) != 0;
-    s.quit_fix = modkit::ini::get_int(path, L"main", L"quit_fix", 1) != 0;
     s.clean_exit = modkit::ini::get_int(path, L"main", L"clean_exit", 1) != 0;
     s.log = modkit::ini::get_int(path, L"main", L"log", 1) != 0;
     return s;
@@ -65,11 +63,9 @@ DWORD WINAPI worker(LPVOID) {
     modkit::log::open(lo);
     SYSTEMTIME t;
     GetLocalTime(&t);
-    modkit::log::line(1,
-                      "DS2 Clean Launch %s, %04u-%02u-%02u: offline_start=%d skip_logos=%d quit_fix=%d "
-                      "clean_exit=%d",
-                      VERSION, t.wYear, t.wMonth, t.wDay, g_settings.offline_start, g_settings.skip_logos,
-                      g_settings.quit_fix, g_settings.clean_exit);
+    modkit::log::line(1, "DS2 Clean Launch %s, %04u-%02u-%02u: offline_start=%d skip_logos=%d clean_exit=%d", VERSION,
+                      t.wYear, t.wMonth, t.wDay, g_settings.offline_start, g_settings.skip_logos,
+                      g_settings.clean_exit);
     if (!g_supported) {
         modkit::log::line(1, "not the supported game version (timestamp %08x); nothing changed",
                           game::EXPECT_TIMESTAMP);
@@ -80,12 +76,11 @@ DWORD WINAPI worker(LPVOID) {
                            patch_text(g_offline.no_notice));
     if (!g_settings.skip_logos) modkit::log::line(1, "skip logos: off");
     else modkit::log::line(1, "skip logos: %s", patch_text(g_logos));
-    if (!g_settings.quit_fix) modkit::log::line(1, "quit fix: off");
-    else modkit::log::line(1, "quit fix: %s", patch_text(g_quit));
     if (!g_settings.clean_exit) {
         modkit::log::line(1, "clean exit: off");
         return 0;
     }
+    modkit::log::line(1, "clean exit: quit fix %s", patch_text(g_quit));
     clean_exit::run(g_self);
     return 0;
 }
@@ -106,7 +101,7 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         g_supported = modkit::pe_timestamp(base) == game::EXPECT_TIMESTAMP;
         if (g_supported && g_settings.offline_start) g_offline = offline_start::apply(base);
         if (g_supported && g_settings.skip_logos) g_logos = skip_logos::apply(base);
-        if (g_supported && g_settings.quit_fix) g_quit = quit_fix::apply(base);
+        if (g_supported && g_settings.clean_exit) g_quit = quit_fix::apply(base);
         HANDLE t = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr);
         if (t) CloseHandle(t);
     }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// clean_exit.cpp: when the game crashes while quitting, end it cleanly instead of leaving an error box
+// clean_exit.cpp: when another mod crashes while the game quits, end it cleanly instead of leaving an error box
 //
 // the game's own crash at quit is stopped by quit_fix.cpp. this is for a crash in another mod's code as the game shuts
 // down: seen with DS2LightingEngine under Proton, a call to an address near zero from its dxgi.dll about 250 ms after

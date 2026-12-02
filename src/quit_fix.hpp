@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// quit_fix.hpp: the game no longer crashes as it quits when Mod Engine blocks its network access
+// quit_fix.hpp: the game no longer crashes as it quits when Mod Engine blocks its network access (part of clean exit)
 
 #pragma once
 

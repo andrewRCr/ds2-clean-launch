@@ -392,7 +392,7 @@ static void the_dll_logs_its_settings_and_changes_nothing_in_another_program() {
     bool exists;
     CHECK(load_dll("settings", nullptr, log, sizeof log, &exists) == 0);
     CHECK(strstr(log, "DS2 Clean Launch 1.0, ") != nullptr);
-    CHECK(strstr(log, ": offline_start=1 skip_logos=1 quit_fix=1 clean_exit=1\n") != nullptr);
+    CHECK(strstr(log, ": offline_start=1 skip_logos=1 clean_exit=1\n") != nullptr);
     CHECK(strstr(log, "not the supported game version (timestamp 6322ef1d); nothing changed\n") != nullptr);
 }
 
@@ -400,28 +400,21 @@ static void the_dll_reads_offline_start_off() {
     char log[4096];
     bool exists;
     CHECK(load_dll("offlineoff", "[main]\r\noffline_start=0\r\n", log, sizeof log, &exists) == 0);
-    CHECK(strstr(log, ": offline_start=0 skip_logos=1 quit_fix=1 clean_exit=1\n") != nullptr);
+    CHECK(strstr(log, ": offline_start=0 skip_logos=1 clean_exit=1\n") != nullptr);
 }
 
 static void the_dll_reads_clean_exit_off() {
     char log[4096];
     bool exists;
     CHECK(load_dll("cleanoff", "[main]\r\nclean_exit=0\r\n", log, sizeof log, &exists) == 0);
-    CHECK(strstr(log, ": offline_start=1 skip_logos=1 quit_fix=1 clean_exit=0\n") != nullptr);
-}
-
-static void the_dll_reads_quit_fix_off() {
-    char log[4096];
-    bool exists;
-    CHECK(load_dll("quitoff", "[main]\r\nquit_fix=0\r\n", log, sizeof log, &exists) == 0);
-    CHECK(strstr(log, ": offline_start=1 skip_logos=1 quit_fix=0 clean_exit=1\n") != nullptr);
+    CHECK(strstr(log, ": offline_start=1 skip_logos=1 clean_exit=0\n") != nullptr);
 }
 
 static void the_dll_reads_skip_logos_off() {
     char log[4096];
     bool exists;
     CHECK(load_dll("logosoff", "[main]\r\nskip_logos=0\r\n", log, sizeof log, &exists) == 0);
-    CHECK(strstr(log, ": offline_start=1 skip_logos=0 quit_fix=1 clean_exit=1\n") != nullptr);
+    CHECK(strstr(log, ": offline_start=1 skip_logos=0 clean_exit=1\n") != nullptr);
 }
 
 static void the_dll_writes_no_log_with_log_0() {
@@ -466,7 +459,6 @@ static const Case CASES[] = {
     CASE(the_dll_reads_offline_start_off),
     CASE(the_dll_reads_clean_exit_off),
     CASE(the_dll_reads_skip_logos_off),
-    CASE(the_dll_reads_quit_fix_off),
     CASE(the_dll_writes_no_log_with_log_0),
 };
 
