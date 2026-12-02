@@ -28,6 +28,9 @@ On Linux or Steam Deck (Proton), also set the game's launch options to:
 If another mod's instructions give WINEDLLOVERRIDES="dinput8=n,b" (Guard Parry's do), use this line instead: it
 covers both.
 
+UNINSTALL
+Delete version.dll and DS2_StartQuitFixes.ini (and DS2_StartQuitFixes.log, if there is one) from the Game folder.
+
 SETTINGS (DS2_StartQuitFixes.ini, beside version.dll; read when the game starts)
 - offline_start=0 turns offline start off: the title screen goes back to the game's own behaviour.
 - clean_exit=0 turns clean exit off.
@@ -46,9 +49,6 @@ COMPATIBILITY
 TESTED
 In game under Proton (Steam on Linux), with Mod Engine 0.1.16 and DS2LightingEngine: no prompt at launch or after
 quitting to the title, and quits to the desktop that end cleanly. Not yet tested on Windows.
-
-UNINSTALL
-Delete version.dll and DS2_StartQuitFixes.ini (and DS2_StartQuitFixes.log, if there is one) from the Game folder.
 
 CREDITS AND LICENSE
 Loaded by katalash's Mod Engine. {name} is under the MIT license (LICENSE.txt); the runtime code its compiler links in
