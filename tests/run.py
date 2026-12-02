@@ -5,8 +5,9 @@
 #
 #   run.py <x86_64-w64-mingw32-clang++> [--wine <wine>] [--exe <DarkSoulsII.exe>] [case ...]
 #
-# builds version.dll into build/ (which Git ignores) as a release is built, and prints its size and sha256; compiles
-# each header of the mod on its own; builds startquitfixes_test.exe and runs it, under Wine when not on Windows (wine
+# builds version.dll into build/ (which Git ignores) as a release is built, and prints its size and sha256; checks
+# that each setting in DS2_StartQuitFixes.ini states the value it ships as its default; compiles each header of the
+# mod on its own; builds startquitfixes_test.exe and runs it, under Wine when not on Windows (wine
 # from PATH, or --wine; WINEPREFIX as set in the environment, with WINEDLLOVERRIDES set so Wine loads this
 # version.dll rather than its own). --exe gives the game's own DarkSoulsII.exe, for the case that patches the real
 # game's code; without it that case is skipped. exit status 0 if everything passes.
@@ -31,6 +32,24 @@ def windows_path(path):
     return path if os.name == 'nt' else 'Z:' + path.replace('/', '\\')
 
 
+def states_its_defaults(path):
+    """each setting in the settings file is preceded by a values line whose Default is the value the file ships"""
+    try:
+        with open(path, encoding='ascii') as f:
+            lines = f.read().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return False
+    default, settings = None, 0
+    for line in lines:
+        if line.startswith('; Default: '):
+            default = line[len('; Default: '):].split(' | ')[0]
+        elif line and not line.startswith((';', '[')):
+            if line.partition('=')[2] != default:
+                return False
+            default, settings = None, settings + 1
+    return settings > 0
+
+
 def main():
     args = sys.argv[1:]
     if not args:
@@ -51,6 +70,9 @@ def main():
         data = f.read()
     print(f'built version.dll: {len(data)} bytes, sha256 {hashlib.sha256(data).hexdigest()[:16]}', flush=True)
     failed = 0
+    ok = states_its_defaults(os.path.join(PROJECT, 'DS2_StartQuitFixes.ini'))
+    print(f'{"ok  " if ok else "FAIL"}  DS2_StartQuitFixes.ini states each shipped value as its default', flush=True)
+    failed += not ok
     with tempfile.TemporaryDirectory() as tmp:
         for h in sorted(f for f in os.listdir(SRC) if f.endswith('.hpp')):
             tu = os.path.join(tmp, h + '.cpp')
