@@ -55,3 +55,4 @@ With the Steam version on Windows and on SteamOS (Proton), with Mod Engine 0.1.1
 CREDITS AND LICENSE
 Loaded by katalash's Mod Engine. {name} is under the MIT license (LICENSE.txt); the runtime code its compiler links in
 comes with its own notices (THIRD-PARTY.md).
+Source code: https://github.com/andrewRCr/ds2-clean-launch
