@@ -51,9 +51,9 @@ its default:
 
 | Setting | Default | |
 | --- | --- | --- |
-| `offline_start` | 1 | 1 = the title screen skips the game server; 0 = the game's own behaviour |
-| `skip_logos` | 1 | 1 = no intro logos; 0 = the game's own behaviour |
-| `clean_exit` | 1 | 1 = quitting to the desktop ends cleanly; 0 = the game's own behaviour |
+| `offline_start` | 1 | 1 = the title screen skips the game server; 0 = the game's own behavior |
+| `skip_logos` | 1 | 1 = no intro logos; 0 = the game's own behavior |
+| `clean_exit` | 1 | 1 = quitting to the desktop ends cleanly; 0 = the game's own behavior |
 | `log` | 1 | 1 = write `DS2_CleanLaunch.log` beside the DLL, rewritten at each launch; 0 = no log |
 
 ## Compatibility and known issues
