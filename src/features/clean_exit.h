@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
-// clean_exit.hpp: when the game crashes while quitting, end it cleanly instead of leaving an error box
+// clean_exit.h: when the game crashes while quitting, end it cleanly instead of leaving an error box
 
 #pragma once
 
 #include <windows.h>
 
-namespace clean_exit {
+namespace ds2::clean_exit {
 
 /// how long after the game's window is destroyed a crash ends the game, in milliseconds
 constexpr ULONGLONG ARMED_MS = 15000;
@@ -24,4 +24,4 @@ inline bool ends_game(DWORD code, ULONGLONG armed_at, ULONGLONG now) {
 /// @param self this DLL, for the window hook
 void run(HMODULE self);
 
-}  // namespace clean_exit
+}  // namespace ds2::clean_exit

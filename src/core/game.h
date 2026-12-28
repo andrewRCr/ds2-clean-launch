@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// game.hpp: the one game build DS2 Clean Launch is made for: the code it patches and hooks, and the window it
+// game.h: the one game build DS2 Clean Launch is made for: the code it patches and hooks, and the window it
 // watches
 //
 // Dark Souls II: Scholar of the First Sin, the Steam build with PE timestamp 0x6322ef1d. addresses are RVAs (offsets
@@ -12,7 +12,7 @@
 
 #include <stdint.h>
 
-namespace game {
+namespace ds2::game {
 
 /// the supported build's PE timestamp
 constexpr uint32_t EXPECT_TIMESTAMP = 0x6322ef1du;
@@ -71,4 +71,4 @@ constexpr uint32_t SM_REPOSITORY = 0xc0u;
 /// the repository's vtable, the first 8 bytes of a live repository
 constexpr uint32_t RVA_REPOSITORY_VTABLE = 0x11accc0u;
 
-}  // namespace game
+}  // namespace ds2::game

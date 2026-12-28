@@ -73,11 +73,12 @@ its default:
 
 With llvm-mingw 20261117 (UCRT, `x86_64-w64-mingw32-clang++`), and Wine on Linux:
 
+    python3 build.py <x86_64-w64-mingw32-clang++>
     python3 tests/run.py <x86_64-w64-mingw32-clang++> [--wine <wine>] [--exe <DarkSoulsII.exe>]
     python3 release.py <x86_64-w64-mingw32-clang++> <out dir>
 
-The first builds `version.dll` into `build/` and runs the tests; `--exe` adds the patches checked against the game's
-own exe. The second builds the release zip, `DS2_CleanLaunch_1.0.zip`, and checks the DLL against the build tested
+The first builds `version.dll` into `build/`. The second does too, and runs the tests; `--exe` adds the patches checked
+against the game's own exe. The third builds the release zip, `DS2_CleanLaunch_1.0.zip`, and checks the DLL against the build tested
 in game (1.0: sha256 `02604f01527b45ef…`; the build is reproducible) and the notices in `THIRD-PARTY.md` against the
 toolchain's own files.
 

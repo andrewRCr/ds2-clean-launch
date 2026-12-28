@@ -5,8 +5,8 @@
 #
 #   release.py <x86_64-w64-mingw32-clang++> <out dir>
 #
-# the compiler is llvm-mingw 20261117 (UCRT). the DLL is built from src/ with the same flags as the tests
-# (tests/run.py) and checked by checksum against the build tested in game. the DLL links parts of the toolchain's
+# the compiler is llvm-mingw 20261117 (UCRT). the DLL is built as the tests build it
+# (build.py) and checked by checksum against the build tested in game. the DLL links parts of the toolchain's
 # runtime statically, so THIRD-PARTY.md's notices are checked against the toolchain's own files.
 #
 # out: <out>/DS2_CleanLaunch_<version>.zip, holding Game/ (version.dll, and DS2_CleanLaunch.ini from the
@@ -17,15 +17,14 @@
 import hashlib
 import os
 import re
-import subprocess
 import sys
 import tempfile
 import time
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, 'tests'))
-from run import FLAGS, DLL_FLAGS, MOD   # noqa: E402  the tests' build, so the release is the tested build
+sys.path.insert(0, HERE)
+from build import build   # noqa: E402  the tests' build, so the release is the tested build
 
 NAME = 'DS2 Clean Launch'
 VERSION = '1.0'
@@ -48,11 +47,7 @@ def read(path):
 
 
 def build_dll(cxx, work):
-    dll = os.path.join(work, 'version.dll')     # the export table holds the output's file name
-    src = os.path.join(HERE, 'src')
-    sources = [os.path.join(src, f) for f in MOD] + [os.path.join(src, 'version.def')]
-    subprocess.run([cxx, *FLAGS, *DLL_FLAGS, '-o', dll, *sources], check=True)
-    with open(dll, 'rb') as f:
+    with open(build(cxx, work), 'rb') as f:
         data = f.read()
     assert sha(data).startswith(DLL_SHA), f'DLL differs from the tested build ({sha(data)[:16]}): another compiler?'
     return data

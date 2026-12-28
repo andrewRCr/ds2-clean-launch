@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 
-// quit_fix.hpp: the game no longer crashes as it quits when Mod Engine blocks its network access (part of clean exit)
+// quit_fix.h: the game no longer crashes as it quits when Mod Engine blocks its network access (part of clean exit)
 
 #pragma once
 
-#include "patch.hpp"
+#include "core/patch.h"
 
 #include <stdint.h>
 
-namespace quit_fix {
+namespace ds2::quit_fix {
 
 /// clear the session manager's pointer to its repository if the repository's memory is gone or no longer holds a
 /// repository, so that the game's destructor, which skips a null one, leaves it alone
@@ -22,4 +22,4 @@ bool forget_dead_repository(uint8_t *session_manager, uintptr_t repository_vtabl
 /// @param base the exe's base
 Patch apply(uint8_t *base);
 
-}  // namespace quit_fix
+}  // namespace ds2::quit_fix

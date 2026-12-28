@@ -5,53 +5,38 @@
 //
 // three fixes, each on or off in DS2_CleanLaunch.ini beside the DLL: offline start (offline_start.cpp), the logo skip
 // (skip_logos.cpp) and clean exit, which is two parts: the fix for the game's own crash at quit (quit_fix.cpp) and the
-// catch for another mod's (clean_exit.cpp). all apply only to the game build in game.hpp. offline start and the logo
+// catch for another mod's (clean_exit.cpp). all apply only to the game build in game.h. offline start and the logo
 // skip have to change the game's code before any of it runs, so they are applied in the entry point itself, with no
 // Windows calls but kernel32's, and the quit fix with them; the catch runs on the DLL's own thread. log:
 // DS2_CleanLaunch.log beside the DLL (log=1), rewritten at each launch.
 
 #define WIN32_LEAN_AND_MEAN
-#include "clean_exit.hpp"
-#include "game.hpp"
 #include "arc-modkit/check.h"
 #include "arc-modkit/ini.h"
 #include "arc-modkit/log.h"
-#include "offline_start.hpp"
-#include "quit_fix.hpp"
-#include "skip_logos.hpp"
+#include "core/game.h"
+#include "core/settings.h"
+#include "features/clean_exit.h"
+#include "features/offline_start.h"
+#include "features/quit_fix.h"
+#include "features/skip_logos.h"
 
 #include <windows.h>
 #include <wchar.h>
 
 #define VERSION "1.0"
 
+namespace ds2 {
 namespace {
-
-// DS2_CleanLaunch.ini
-struct Settings {
-    bool offline_start = true;  // offline_start=1
-    bool skip_logos = true;     // skip_logos=1
-    bool clean_exit = true;     // clean_exit=1
-    bool log = true;            // log=1
-};
 
 HMODULE g_self;
 wchar_t g_dir[1024];      // the DLL's folder
 bool g_found;             // g_dir was found: the settings and log sit there
 Settings g_settings;
-bool g_supported;         // the game build in game.hpp
+bool g_supported;         // the game build in game.h
 offline_start::Result g_offline;
 Patch g_logos = Patch::not_tried;
 Patch g_quit = Patch::not_tried;
-
-Settings read_settings(const wchar_t *path) {
-    Settings s;
-    s.offline_start = modkit::ini::get_int(path, L"main", L"offline_start", 1) != 0;
-    s.skip_logos = modkit::ini::get_int(path, L"main", L"skip_logos", 1) != 0;
-    s.clean_exit = modkit::ini::get_int(path, L"main", L"clean_exit", 1) != 0;
-    s.log = modkit::ini::get_int(path, L"main", L"log", 1) != 0;
-    return s;
-}
 
 DWORD WINAPI worker(LPVOID) {
     wchar_t path[1100];
@@ -86,8 +71,10 @@ DWORD WINAPI worker(LPVOID) {
 }
 
 }  // namespace
+}  // namespace ds2
 
 extern "C" BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
+    using namespace ds2;
     if (reason == DLL_PROCESS_ATTACH) {
         g_self = inst;
         DisableThreadLibraryCalls(inst);

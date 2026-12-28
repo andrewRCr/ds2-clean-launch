@@ -7,14 +7,14 @@
 // code that starts a logo makes it report itself done at once, so each logo ends as it starts, as when the player
 // skips it with a button. nothing is saved: without the DLL the game behaves as before.
 
-#include "skip_logos.hpp"
+#include "features/skip_logos.h"
 
-#include "game.hpp"
+#include "core/game.h"
 
-namespace skip_logos {
+namespace ds2::skip_logos {
 
 Patch apply(uint8_t *base) {
     return patch_code(base, game::RVA_LOGO_START, game::LOGO_START, game::RVA_LOGO_RESULT, game::LOGO_DONE);
 }
 
-}  // namespace skip_logos
+}  // namespace ds2::skip_logos

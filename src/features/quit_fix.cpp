@@ -11,14 +11,14 @@
 // holds something other than a repository, is set to null. everything else runs as the game wrote it, and at exit
 // nothing is lost by not freeing memory that is already gone.
 
-#include "quit_fix.hpp"
+#include "features/quit_fix.h"
 
-#include "game.hpp"
 #include "arc-modkit/hook.h"
 #include "arc-modkit/log.h"
 #include "arc-modkit/mem.h"
+#include "core/game.h"
 
-namespace quit_fix {
+namespace ds2::quit_fix {
 namespace {
 
 uintptr_t g_dtor;     // the game's destructor
@@ -56,4 +56,4 @@ Patch apply(uint8_t *base) {
                                                                                             : Patch::failed;
 }
 
-}  // namespace quit_fix
+}  // namespace ds2::quit_fix

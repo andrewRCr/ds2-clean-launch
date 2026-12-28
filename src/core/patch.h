@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// patch.hpp: change a few bytes of the game's code in memory, only where it is exactly as expected
+// patch.h: change a few bytes of the game's code in memory, only where it is exactly as expected
 //
 // each patch checks a run of the game's bytes that holds the bytes it writes. if the run already holds them, as when
 // another mod made the same change, it leaves it alone and says so, so applying a fix twice changes nothing.
@@ -13,6 +13,8 @@
 #include <windows.h>
 #include <stdint.h>
 #include <string.h>
+
+namespace ds2 {
 
 /// what became of one patch
 enum class Patch {
@@ -53,3 +55,5 @@ inline const char *patch_text(Patch p) {
     default: return "not tried";
     }
 }
+
+}  // namespace ds2

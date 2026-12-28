@@ -10,12 +10,12 @@
 // cover launching and quitting to the title alike. nothing is saved: without the DLL the game behaves as before.
 
 #define WIN32_LEAN_AND_MEAN
-#include "offline_start.hpp"
+#include "features/offline_start.h"
 
-#include "game.hpp"
-#include "patch.hpp"
+#include "core/game.h"
+#include "core/patch.h"
 
-namespace offline_start {
+namespace ds2::offline_start {
 
 Result apply(uint8_t *base) {
     Result r = {Patch::not_tried, Patch::not_tried};
@@ -27,4 +27,4 @@ Result apply(uint8_t *base) {
     return r;
 }
 
-}  // namespace offline_start
+}  // namespace ds2::offline_start

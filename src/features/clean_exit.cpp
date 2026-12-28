@@ -11,16 +11,16 @@
 // still shows as one.
 
 #define WIN32_LEAN_AND_MEAN
-#include "clean_exit.hpp"
+#include "features/clean_exit.h"
 
-#include "game.hpp"
 #include "arc-modkit/log.h"
 #include "arc-modkit/mem.h"
+#include "core/game.h"
 
 #include <stdio.h>
 #include <string.h>
 
-namespace clean_exit {
+namespace ds2::clean_exit {
 namespace {
 
 volatile HWND g_main;          // the game's window, once found
@@ -122,4 +122,4 @@ void run(HMODULE self) {
     }
 }
 
-}  // namespace clean_exit
+}  // namespace ds2::clean_exit

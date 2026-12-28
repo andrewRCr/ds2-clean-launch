@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: MIT
 
-// offline_start.hpp: the title screen never tries the game server
+// offline_start.h: the title screen never tries the game server
 
 #pragma once
 
-#include "patch.hpp"
+#include "core/patch.h"
 
 #include <stdint.h>
 
-namespace offline_start {
-
-using ::Patch;
+namespace ds2::offline_start {
 
 /// what apply() did
 struct Result {
@@ -23,4 +21,4 @@ struct Result {
 /// code runs: from the DLL's entry point.
 Result apply(uint8_t *base);
 
-}  // namespace offline_start
+}  // namespace ds2::offline_start
