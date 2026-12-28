@@ -16,7 +16,7 @@
 #include "../src/offline_start.hpp"
 #include "../src/quit_fix.hpp"
 #include "../src/skip_logos.hpp"
-#include "../src/modkit/check.hpp"
+#include "../src/arc-modkit/check.h"
 
 #include <windows.h>
 #include <stdio.h>

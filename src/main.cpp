@@ -13,9 +13,9 @@
 #define WIN32_LEAN_AND_MEAN
 #include "clean_exit.hpp"
 #include "game.hpp"
-#include "modkit/check.hpp"
-#include "modkit/ini.hpp"
-#include "modkit/log.hpp"
+#include "arc-modkit/check.h"
+#include "arc-modkit/ini.h"
+#include "arc-modkit/log.h"
 #include "offline_start.hpp"
 #include "quit_fix.hpp"
 #include "skip_logos.hpp"

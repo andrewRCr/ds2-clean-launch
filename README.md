@@ -86,5 +86,5 @@ on Linux with the same llvm-mingw, which fails unless the DLL matches.
 
 ## License and credits
 
-MIT (`LICENSE`); `src/modkit/` carries its own MIT `LICENSE`. Third-party software is listed in `THIRD-PARTY.md`,
+MIT (`LICENSE`); `src/arc-modkit/` carries its own MIT `LICENSE`. Third-party software is listed in `THIRD-PARTY.md`,
 with the notices for the runtime code the compiler links into the DLL; the release ships it.
