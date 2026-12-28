@@ -2,7 +2,7 @@
 
 # ci.yml: build Clean Launch and run its tests on Windows; check the release build against the DLL tested in game
 #
-# the tests run without --exe: the game's exe stays out of the repository, so the case that reads it is skipped. the
+# the tests run without --exe: the game's exe stays out of the repository, so the cases that read it are skipped. the
 # release job builds on Linux with the llvm-mingw release the published DLL was built with, and release.py fails unless
 # the DLL matches its sha256 and THIRD-PARTY.md's notices match the toolchain's.
 

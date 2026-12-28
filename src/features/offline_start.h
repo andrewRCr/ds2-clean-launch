@@ -4,21 +4,19 @@
 
 #pragma once
 
+#include "core/game.h"
 #include "core/patch.h"
-
-#include <stdint.h>
 
 namespace ds2::offline_start {
 
 /// what apply() did
 struct Result {
-    Patch no_login;   ///< sub-state 0x37 always takes its offline branch
-    Patch no_notice;  ///< and that branch goes straight to the title menu
+    Patch no_login = Patch::not_tried;   ///< sub-state 0x37 always takes its offline branch
+    Patch no_notice = Patch::not_tried;  ///< and that branch goes straight to the title menu
 };
 
-/// patch the title's user-policy step in the game's code at base, in memory only, each patch only where the game's
-/// code is exactly as expected; the second only if the first was applied or already made. call it before the game's
-/// code runs: from the DLL's entry point.
-Result apply(uint8_t *base);
+/// change the title's user-policy step, in memory only; its table only if the step itself was changed or already was.
+/// call it before the game's code runs: from the DLL's entry point.
+Result apply(const game::OfflineCode &code);
 
 }  // namespace ds2::offline_start

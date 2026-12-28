@@ -9,21 +9,17 @@
 // in the game's code goes through 0x37 (directly, through 0x38, or through the retry), so three bytes changed there
 // cover launching and quitting to the title alike. nothing is saved: without the DLL the game behaves as before.
 
-#define WIN32_LEAN_AND_MEAN
 #include "features/offline_start.h"
 
-#include "core/game.h"
-#include "core/patch.h"
+#include "core/game_patterns.h"
 
 namespace ds2::offline_start {
 
-Result apply(uint8_t *base) {
-    Result r = {Patch::not_tried, Patch::not_tried};
-    r.no_login =
-        patch_code(base, game::RVA_POLICY_TEST, game::POLICY_TEST, game::RVA_POLICY_JUMP, game::POLICY_JUMP_NOPS);
+Result apply(const game::OfflineCode &code) {
+    Result r;
+    r.no_login = change_bytes(code.jump.at, pat::kPolicyJumpWas, pat::kPolicyJumpNow);
     if (r.no_login == Patch::applied || r.no_login == Patch::already)
-        r.no_notice =
-            patch_code(base, game::RVA_OFFLINE_NEXT, game::OFFLINE_NEXT, game::RVA_OFFLINE_TARGET, game::TITLE_MENU);
+        r.no_notice = change_bytes(code.target.at, {pat::kOfflineNotice}, {code.title_menu});
     return r;
 }
 

@@ -110,7 +110,8 @@ static void logs_its_settings_and_changes_nothing_in_another_program() {
     CHECK(load_dll("settings", nullptr, log, sizeof log, &exists) == 0);
     CHECK(strstr(log, "DS2 Clean Launch 1.0, ") != nullptr);
     CHECK(strstr(log, ": offline_start=1 skip_logos=1 clean_exit=1\n") != nullptr);
-    CHECK(strstr(log, "not the supported game version (timestamp 6322ef1d); nothing changed\n") != nullptr);
+    CHECK(strstr(log, "none of the game's code found (timestamp ") != nullptr);
+    CHECK(strstr(log, "; the login step's table not found); nothing changed\n") != nullptr);
 }
 
 static void reads_the_ini_beside_it() {

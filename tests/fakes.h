@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// fakes.h: what several tests share: a made-up image of the game's memory, and the game's own exe mapped as Windows
-// maps it
+// fakes.h: what several tests share: a page of made-up game code, and the game's own exe mapped as Windows maps it
 
 #pragma once
 
@@ -9,38 +8,29 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "arc-modkit/test.h"
 #include "core/game.h"
 
-// the start of the session manager's scalar deleting destructor, made up: a frame (sub rsp, 0x28), no-ops up to the
-// destructor's call, the call as the game has it, then add rsp, 0x28 and ret
-inline constexpr uint32_t RVA_SM_DELETE = 0xa5b460u;
-// a stand-in for the destructor: mov byte [rcx+0xc8], 1; ret, so a test sees that it ran
-inline constexpr uint8_t SM_DTOR_STAND_IN[] = {0xc6, 0x81, 0xc8, 0x00, 0x00, 0x00, 0x01, 0xc3};
-
-// a made-up image of the game's memory, holding the code the patches expect, writable as the game's code is not and
-// executable for the quit fix's stand-ins
-struct Image {
+/// a page of memory standing in for the game's code, read-only as the game's is, for a fix to change
+struct CodePage {
     uint8_t *base;
-    size_t size = 0xb00000;
-    Image() {
-        base = (uint8_t *)VirtualAlloc(nullptr, size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
-        memcpy(base + ds2::game::RVA_POLICY_TEST, ds2::game::POLICY_TEST, sizeof ds2::game::POLICY_TEST);
-        memcpy(base + ds2::game::RVA_OFFLINE_NEXT, ds2::game::OFFLINE_NEXT, sizeof ds2::game::OFFLINE_NEXT);
-        memcpy(base + ds2::game::RVA_LOGO_START, ds2::game::LOGO_START, sizeof ds2::game::LOGO_START);
-        uint8_t *d = base + RVA_SM_DELETE;
-        memcpy(d, "\x48\x83\xec\x28", 4);
-        memset(d + 4, 0x90, ds2::game::RVA_SM_DELETE_CALL - RVA_SM_DELETE - 4);
-        memcpy(base + ds2::game::RVA_SM_DELETE_CALL, ds2::game::SM_DELETE_CALL, sizeof ds2::game::SM_DELETE_CALL);
-        memcpy(base + ds2::game::RVA_SM_DELETE_CALL + 5, "\x48\x83\xc4\x28\xc3", 5);
-        memcpy(base + ds2::game::RVA_SM_DTOR, SM_DTOR_STAND_IN, sizeof SM_DTOR_STAND_IN);
-        memcpy(base + ds2::game::RVA_SM_REPOSITORY_TEST, ds2::game::SM_REPOSITORY_TEST,
-               sizeof ds2::game::SM_REPOSITORY_TEST);
+    CodePage() { base = (uint8_t *)VirtualAlloc(nullptr, 0x1000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE); }
+    ~CodePage() { VirtualFree(base, 0, MEM_RELEASE); }
+    /// put n bytes at an offset, before protect()
+    /// @return where they are
+    uint8_t *put(uint32_t at, const void *bytes, size_t n) { return (uint8_t *)memcpy(base + at, bytes, n); }
+    /// make the page as the game's code is
+    void protect() const {
+        DWORD old;
+        VirtualProtect(base, 0x1000, PAGE_EXECUTE_READ, &old);
     }
-    ~Image() { VirtualFree(base, 0, MEM_RELEASE); }
 };
 
-// the exe mapped as Windows maps it: its headers and sections at their RVAs. these patches hold no addresses, so its
-// relocations aren't needed.
+/// where the exe is linked to load, which the pointers in a file mapped by hand are relative to
+inline constexpr uint64_t EXE_BASE = 0x140000000ull;
+
+/// the exe at path mapped as Windows maps it: its headers and sections at their RVAs, its relocations not applied
+/// @return the image, or nullptr if it can't be read
 inline uint8_t *map_exe(const char *path) {
     HANDLE f = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
     if (f == INVALID_HANDLE_VALUE) return nullptr;
@@ -58,5 +48,39 @@ inline uint8_t *map_exe(const char *path) {
         memcpy(img + sec[i].VirtualAddress, file + sec[i].PointerToRawData,
                sec[i].SizeOfRawData < sec[i].Misc.VirtualSize ? sec[i].SizeOfRawData : sec[i].Misc.VirtualSize);
     VirtualFree(file, 0, MEM_RELEASE);
+    return img;
+}
+
+/// apply the relocations of an exe map_exe mapped, as Windows does when it loads an image away from EXE_BASE
+/// @return how many
+inline uint32_t relocate(uint8_t *img) {
+    auto *nt = (IMAGE_NT_HEADERS64 *)(img + *(uint32_t *)(img + 0x3c));
+    const IMAGE_DATA_DIRECTORY dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC];
+    const uint64_t delta = (uint64_t)img - EXE_BASE;
+    uint32_t done = 0;
+    for (uint32_t at = 0; at + sizeof(IMAGE_BASE_RELOCATION) <= dir.Size;) {
+        auto *block = (IMAGE_BASE_RELOCATION *)(img + dir.VirtualAddress + at);
+        if (block->SizeOfBlock < sizeof *block) break;
+        auto *entry = (uint16_t *)(block + 1);
+        for (uint32_t i = 0; i < (block->SizeOfBlock - sizeof *block) / 2; i++) {
+            if (entry[i] >> 12 != IMAGE_REL_BASED_DIR64) continue;
+            uint8_t *p = img + block->VirtualAddress + (entry[i] & 0xfff);
+            uint64_t v;
+            memcpy(&v, p, 8);
+            v += delta;
+            memcpy(p, &v, 8);
+            done++;
+        }
+        at += block->SizeOfBlock;
+    }
+    return done;
+}
+
+/// the game's own exe that --exe names, mapped, or nullptr with the case skipped if none is named
+inline uint8_t *real_game() {
+    const char *exe = modkit::test::option("--exe");
+    if (!exe) return modkit::test::skip("no --exe: the real code isn't checked"), nullptr;
+    uint8_t *img = map_exe(exe);
+    modkit::test::check(img != nullptr, "the exe that --exe names is mapped");
     return img;
 }

@@ -5,10 +5,11 @@
 //
 // three fixes, each on or off in DS2_CleanLaunch.ini beside the DLL: offline start (offline_start.cpp), the logo skip
 // (skip_logos.cpp) and clean exit, which is two parts: the fix for the game's own crash at quit (quit_fix.cpp) and the
-// catch for another mod's (clean_exit.cpp). all apply only to the game build in game.h. offline start and the logo
-// skip have to change the game's code before any of it runs, so they are applied in the entry point itself, with no
-// Windows calls but kernel32's, and the quit fix with them; the catch runs on the DLL's own thread. log:
-// DS2_CleanLaunch.log beside the DLL (log=1), rewritten at each launch.
+// catch for another mod's (clean_exit.cpp). game.cpp finds the game's code by its bytes, and a fix whose code is
+// missing or changed is left out. offline start and the logo skip have to change the game's code before any of it runs,
+// so the search and they run in the entry point itself, with no Windows calls but kernel32's, and the quit fix with
+// them; the catch runs on the DLL's own thread. log: DS2_CleanLaunch.log beside the DLL (log=1), rewritten at each
+// launch.
 
 #define WIN32_LEAN_AND_MEAN
 #include "arc-modkit/check.h"
@@ -33,7 +34,8 @@ HMODULE g_self;
 wchar_t g_dir[1024];      // the DLL's folder
 bool g_found;             // g_dir was found: the settings and log sit there
 Settings g_settings;
-bool g_supported;         // the game build in game.h
+game::Code g_code;        // the game's code, as found
+double g_search_ms;       // how long the search for it took
 offline_start::Result g_offline;
 Patch g_logos = Patch::not_tried;
 Patch g_quit = Patch::not_tried;
@@ -51,21 +53,25 @@ DWORD WINAPI worker(LPVOID) {
     modkit::log::line(1, "DS2 Clean Launch %s, %04u-%02u-%02u: offline_start=%d skip_logos=%d clean_exit=%d", VERSION,
                       t.wYear, t.wMonth, t.wDay, g_settings.offline_start, g_settings.skip_logos,
                       g_settings.clean_exit);
-    if (!g_supported) {
-        modkit::log::line(1, "not the supported game version (timestamp %08x); nothing changed",
-                          game::EXPECT_TIMESTAMP);
+    const uint32_t timestamp = modkit::pe_timestamp((const uint8_t *)GetModuleHandleW(nullptr));
+    if (!g_code.any()) {
+        modkit::log::line(1, "none of the game's code found (timestamp %08x; %s); nothing changed", timestamp,
+                          g_code.offline.jump.why);
         return 0;
     }
+    modkit::log::line(1, "game timestamp %08x%s, searched in %.1f ms", timestamp,
+                      timestamp == game::KNOWN_TIMESTAMP ? "" : " (not the build tested)", g_search_ms);
     if (!g_settings.offline_start) modkit::log::line(1, "offline start: off");
-    else modkit::log::line(1, "offline start: no server login %s; no offline notice %s", patch_text(g_offline.no_login),
-                           patch_text(g_offline.no_notice));
+    else modkit::log::line(1, "offline start: no server login %s; no offline notice %s",
+                           patch_text(g_offline.no_login, g_code.offline.jump.why),
+                           patch_text(g_offline.no_notice, g_code.offline.target.why));
     if (!g_settings.skip_logos) modkit::log::line(1, "skip logos: off");
-    else modkit::log::line(1, "skip logos: %s", patch_text(g_logos));
+    else modkit::log::line(1, "skip logos: %s", patch_text(g_logos, g_code.logos.result.why));
     if (!g_settings.clean_exit) {
         modkit::log::line(1, "clean exit: off");
         return 0;
     }
-    modkit::log::line(1, "clean exit: quit fix %s", patch_text(g_quit));
+    modkit::log::line(1, "clean exit: quit fix %s", patch_text(g_quit, g_code.quit.call.why));
     clean_exit::run(g_self);
     return 0;
 }
@@ -84,11 +90,15 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         g_found = modkit::ini::module_dir(inst, g_dir, 1024);
         _snwprintf(path, 1100, L"%lsDS2_CleanLaunch.ini", g_dir);
         if (g_found) g_settings = read_settings(path);
-        uint8_t *base = (uint8_t *)GetModuleHandleW(nullptr);
-        g_supported = modkit::pe_timestamp(base) == game::EXPECT_TIMESTAMP;
-        if (g_supported && g_settings.offline_start) g_offline = offline_start::apply(base);
-        if (g_supported && g_settings.skip_logos) g_logos = skip_logos::apply(base);
-        if (g_supported && g_settings.clean_exit) g_quit = quit_fix::apply(base);
+        LARGE_INTEGER frequency, start, end;
+        QueryPerformanceFrequency(&frequency);
+        QueryPerformanceCounter(&start);
+        g_code = game::find((uint8_t *)GetModuleHandleW(nullptr));
+        QueryPerformanceCounter(&end);
+        g_search_ms = (double)(end.QuadPart - start.QuadPart) * 1000.0 / (double)frequency.QuadPart;
+        if (g_settings.offline_start) g_offline = offline_start::apply(g_code.offline);
+        if (g_settings.skip_logos) g_logos = skip_logos::apply(g_code.logos);
+        if (g_settings.clean_exit) g_quit = quit_fix::apply(g_code.quit);
         HANDLE t = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr);
         if (t) CloseHandle(t);
     }

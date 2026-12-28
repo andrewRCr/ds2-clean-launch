@@ -17,8 +17,8 @@ with offline start on, the game never logs in to its server.
 
 ## Requirements
 
-- Dark Souls II: Scholar of the First Sin, the current Steam version. On any other version the DLL changes nothing and
-  says so in its log.
+- Dark Souls II: Scholar of the First Sin, the current Steam version. The mod finds the game's code by its bytes: on
+  another version, a fix whose code is missing or different stays off, and the log says which part and why.
 - Windows, or Linux and Steam Deck under Proton.
 - Mod Engine 1 (katalash, 0.1.16), with `blockNetworkAccess=1` to keep the game offline.
 
@@ -78,9 +78,9 @@ With llvm-mingw 20261117 (UCRT, `x86_64-w64-mingw32-clang++`), and Wine on Linux
     python3 release.py <x86_64-w64-mingw32-clang++> <out dir>
 
 The first builds `version.dll` into `build/`. The second does too, and runs the tests; `--exe` adds the patches checked
-against the game's own exe. The third builds the release zip, `DS2_CleanLaunch_1.0.zip`, and checks the DLL against the build tested
-in game (1.0: sha256 `02604f01527b45ef…`; the build is reproducible) and the notices in `THIRD-PARTY.md` against the
-toolchain's own files.
+against the game's own exe. The third builds the release zip, `DS2_CleanLaunch_1.0.zip`, and checks the DLL against the
+build tested in game (1.0: sha256 `02604f01527b45ef…`; the build is reproducible) and the notices in `THIRD-PARTY.md`
+against the toolchain's own files.
 
 CI (`.github/workflows/ci.yml`) does both at every push: the tests on Windows, without `--exe`, and the release build
 on Linux with the same llvm-mingw, which fails unless the DLL matches.

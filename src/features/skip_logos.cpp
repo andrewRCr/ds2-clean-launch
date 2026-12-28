@@ -9,12 +9,10 @@
 
 #include "features/skip_logos.h"
 
-#include "core/game.h"
+#include "core/game_patterns.h"
 
 namespace ds2::skip_logos {
 
-Patch apply(uint8_t *base) {
-    return patch_code(base, game::RVA_LOGO_START, game::LOGO_START, game::RVA_LOGO_RESULT, game::LOGO_DONE);
-}
+Patch apply(const game::LogoCode &code) { return change_bytes(code.result.at, {pat::kLogoFadingIn}, {code.done}); }
 
 }  // namespace ds2::skip_logos

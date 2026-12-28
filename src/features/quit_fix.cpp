@@ -16,44 +16,38 @@
 #include "arc-modkit/hook.h"
 #include "arc-modkit/log.h"
 #include "arc-modkit/mem.h"
-#include "core/game.h"
 
 namespace ds2::quit_fix {
 namespace {
 
-uintptr_t g_dtor;     // the game's destructor
-uintptr_t g_vtable;  // the repository's vtable
+game::QuitCode g_code;  // what apply() was given, for the hook
 
 // the destructor's call, sent here: rcx is the session manager, as for the destructor
-void h_sm_dtor(uint8_t *session_manager) {
+void h_destructor(uint8_t *session_manager) {
+    auto *pointer = (uintptr_t *)(session_manager + g_code.repository);
     uintptr_t repository = 0;
-    modkit::read(session_manager + game::SM_REPOSITORY, &repository);
-    if (forget_dead_repository(session_manager, g_vtable))
+    modkit::read(pointer, &repository);
+    if (forget_dead_repository(pointer, g_code.repository_vtable))
         modkit::log::line(1, "clean exit: the session manager's repository (%p) was already freed; left out of its "
                              "delete",
                           (void *)repository);
-    ((void (*)(uint8_t *))g_dtor)(session_manager);
+    ((void (*)(uint8_t *))g_code.destructor)(session_manager);
 }
 
 }  // namespace
 
-bool forget_dead_repository(uint8_t *session_manager, uintptr_t repository_vtable) {
+bool forget_dead_repository(uintptr_t *pointer, uintptr_t repository_vtable) {
     uintptr_t repository = 0, vtable = 0;
-    if (!modkit::read(session_manager + game::SM_REPOSITORY, &repository) || !repository) return false;
+    if (!modkit::read(pointer, &repository) || !repository) return false;
     if (modkit::read((const void *)repository, &vtable) && vtable == repository_vtable) return false;
-    *(uintptr_t *)(session_manager + game::SM_REPOSITORY) = 0;
+    *pointer = 0;
     return true;
 }
 
-Patch apply(uint8_t *base) {
-    // the destructor's null test is what makes a null repository safe, so it is checked too
-    if (!modkit::bytes_at(base, game::RVA_SM_DELETE_CALL, game::SM_DELETE_CALL) ||
-        !modkit::bytes_at(base, game::RVA_SM_REPOSITORY_TEST, game::SM_REPOSITORY_TEST))
-        return Patch::differs;
-    g_dtor = (uintptr_t)base + game::RVA_SM_DTOR;
-    g_vtable = (uintptr_t)base + game::RVA_REPOSITORY_VTABLE;
-    return modkit::redirect_call(base + game::RVA_SM_DELETE_CALL, (const void *)h_sm_dtor) ? Patch::applied
-                                                                                            : Patch::failed;
+Patch apply(const game::QuitCode &code) {
+    if (!code.call.at) return Patch::differs;
+    g_code = code;
+    return modkit::redirect_call(code.call.at, (const void *)h_destructor) ? Patch::applied : Patch::failed;
 }
 
 }  // namespace ds2::quit_fix

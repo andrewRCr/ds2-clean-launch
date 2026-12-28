@@ -1,76 +1,61 @@
 // SPDX-License-Identifier: MIT
 
-// offline_start_test.cpp: tests of offline start's two patches (features/offline_start.cpp)
-//
-//   offline_start_test.exe [--exe <DarkSoulsII.exe>] [case ...]
+// offline_start_test.cpp: tests of offline start's two changes (features/offline_start.cpp)
 
 #include "features/offline_start.cpp"
 
 #include "../fakes.h"
-#include "arc-modkit/check.h"
-#include "arc-modkit/test.h"
 
 using namespace ds2;
 
-static bool patched(const uint8_t *base) {
-    return base[game::RVA_POLICY_JUMP] == 0x90 && base[game::RVA_POLICY_JUMP + 1] == 0x90 &&
-           base[game::RVA_OFFLINE_TARGET] == 0x47;
-}
+// the two places as the game has them, on a page of made-up code, and as found there
+struct Title {
+    CodePage page;
+    game::OfflineCode code;
+    explicit Title(uint8_t notice = 0x2a) {
+        code.jump.at = page.put(0x37, "\x74\x12", 2);
+        code.target.at = page.put(0x93, &notice, 1);
+        code.title_menu = 0x47;
+        page.protect();
+    }
+};
 
-static void patches_a_made_up_image_of_the_game() {
-    Image img;
-    offline_start::Result r = offline_start::apply(img.base);
+static void takes_the_offline_branch_straight_to_the_menu() {
+    Title t;
+    offline_start::Result r = offline_start::apply(t.code);
     CHECK(r.no_login == Patch::applied && r.no_notice == Patch::applied);
-    CHECK(patched(img.base));
-    CHECK(!memcmp(img.base + game::RVA_POLICY_TEST, game::POLICY_TEST, 7));  // the test itself is left as it was
+    CHECK(!memcmp(t.code.jump.at, "\x90\x90", 2));
+    CHECK(*t.code.target.at == 0x47);
 }
 
-static void changes_nothing_where_the_login_code_differs() {
-    Image img;
-    img.base[game::RVA_POLICY_TEST + 2] = 0x6f;
-    offline_start::Result r = offline_start::apply(img.base);
+static void changes_nothing_where_the_login_step_wasnt_found() {
+    Title t;
+    t.code.jump.at = nullptr;
+    offline_start::Result r = offline_start::apply(t.code);
     CHECK(r.no_login == Patch::differs && r.no_notice == Patch::not_tried);
-    CHECK(img.base[game::RVA_POLICY_JUMP] == 0x74 && img.base[game::RVA_OFFLINE_TARGET] == 0x2a);
+    CHECK(*t.code.target.at == 0x2a);
 }
 
-static void keeps_the_notice_where_its_code_differs() {
-    Image img;
-    img.base[game::RVA_OFFLINE_NEXT + 3] = 0x2b;
-    offline_start::Result r = offline_start::apply(img.base);
+static void keeps_the_notice_where_its_number_isnt_as_expected() {
+    Title t(0x2b);
+    offline_start::Result r = offline_start::apply(t.code);
     CHECK(r.no_login == Patch::applied && r.no_notice == Patch::differs);
-    CHECK(img.base[game::RVA_OFFLINE_TARGET] == 0x2b);
+    CHECK(*t.code.target.at == 0x2b);
 }
 
-static void leaves_a_game_already_patched_alone() {
-    Image img;
-    offline_start::apply(img.base);
-    uint8_t before[16];
-    memcpy(before, img.base + game::RVA_POLICY_TEST, sizeof before);
-    offline_start::Result r = offline_start::apply(img.base);
+static void leaves_changes_already_made_alone() {
+    Title t;
+    offline_start::apply(t.code);
+    offline_start::Result r = offline_start::apply(t.code);
     CHECK(r.no_login == Patch::already && r.no_notice == Patch::already);
-    CHECK(patched(img.base));
-    CHECK(!memcmp(before, img.base + game::RVA_POLICY_TEST, sizeof before));
-}
-
-static void patches_the_real_game() {
-    const char *exe = modkit::test::option("--exe");
-    if (!exe) return modkit::test::skip("no --exe: the real code isn't checked");
-    uint8_t *img = map_exe(exe);
-    CHECK(img != nullptr);
-    if (!img) return;
-    CHECK(modkit::pe_timestamp(img) == game::EXPECT_TIMESTAMP);
-    offline_start::Result r = offline_start::apply(img);
-    CHECK(r.no_login == Patch::applied && r.no_notice == Patch::applied);
-    CHECK(patched(img));
-    VirtualFree(img, 0, MEM_RELEASE);
+    CHECK(!memcmp(t.code.jump.at, "\x90\x90", 2) && *t.code.target.at == 0x47);
 }
 
 static const modkit::test::Case CASES[] = {
-    CASE(patches_a_made_up_image_of_the_game),
-    CASE(changes_nothing_where_the_login_code_differs),
-    CASE(keeps_the_notice_where_its_code_differs),
-    CASE(leaves_a_game_already_patched_alone),
-    CASE(patches_the_real_game),
+    CASE(takes_the_offline_branch_straight_to_the_menu),
+    CASE(changes_nothing_where_the_login_step_wasnt_found),
+    CASE(keeps_the_notice_where_its_number_isnt_as_expected),
+    CASE(leaves_changes_already_made_alone),
 };
 
 int main(int argc, char **argv) { return modkit::test::run(CASES, argc, argv); }

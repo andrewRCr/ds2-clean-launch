@@ -4,14 +4,12 @@
 
 #pragma once
 
+#include "core/game.h"
 #include "core/patch.h"
-
-#include <stdint.h>
 
 namespace ds2::skip_logos {
 
-/// patch the title's logo step in the game's code at base, in memory only, where the game's code is exactly as
-/// expected. call it before the game's code runs: from the DLL's entry point.
-Patch apply(uint8_t *base);
+/// change the title's logo step, in memory only. call it before the game's code runs: from the DLL's entry point.
+Patch apply(const game::LogoCode &code);
 
 }  // namespace ds2::skip_logos

@@ -4,22 +4,21 @@
 
 #pragma once
 
-#include "core/patch.h"
-
 #include <stdint.h>
+
+#include "core/game.h"
+#include "core/patch.h"
 
 namespace ds2::quit_fix {
 
 /// clear the session manager's pointer to its repository if the repository's memory is gone or no longer holds a
 /// repository, so that the game's destructor, which skips a null one, leaves it alone
-/// @param session_manager the game's DLNRD::SessionManager
-/// @param repository_vtable the repository's vtable in this process: the exe's base plus game::RVA_REPOSITORY_VTABLE
+/// @param pointer the session manager's pointer to its repository
+/// @param repository_vtable the vtable a live repository starts with
 /// @return true if it cleared the pointer
-bool forget_dead_repository(uint8_t *session_manager, uintptr_t repository_vtable);
+bool forget_dead_repository(uintptr_t *pointer, uintptr_t repository_vtable);
 
-/// send the game's exit-time delete of its session manager through forget_dead_repository first, where the game's
-/// code is exactly as expected
-/// @param base the exe's base
-Patch apply(uint8_t *base);
+/// send the game's exit-time delete of its session manager through forget_dead_repository first
+Patch apply(const game::QuitCode &code);
 
 }  // namespace ds2::quit_fix
