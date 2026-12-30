@@ -72,15 +72,15 @@ DWORD WINAPI worker(LPVOID) {
                       timestamp == game::KNOWN_TIMESTAMP ? "" : " (not the build tested)", g_search_ms);
     if (!g_settings.offline_start) modkit::log::line(1, "offline start: off");
     else modkit::log::line(1, "offline start: no server login %s; no offline notice %s",
-                           patch_text(g_offline.no_login, g_code.offline.jump.why),
-                           patch_text(g_offline.no_notice, g_code.offline.target.why));
+                           PatchText(g_offline.no_login, g_code.offline.jump.why).text,
+                           PatchText(g_offline.no_notice, g_code.offline.target.why).text);
     if (!g_settings.skip_logos) modkit::log::line(1, "skip logos: off");
-    else modkit::log::line(1, "skip logos: %s", patch_text(g_logos, g_code.logos.result.why));
+    else modkit::log::line(1, "skip logos: %s", PatchText(g_logos, g_code.logos.result.why).text);
     if (!g_settings.clean_exit) {
         modkit::log::line(1, "clean exit: off");
         return 0;
     }
-    modkit::log::line(1, "clean exit: quit fix %s", patch_text(g_quit, g_code.quit.call.why));
+    modkit::log::line(1, "clean exit: quit fix %s", PatchText(g_quit, g_code.quit.call.why).text);
     clean_exit::run(g_self);
     return 0;
 }

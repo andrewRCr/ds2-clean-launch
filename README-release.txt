@@ -60,7 +60,7 @@ COMPATIBILITY AND KNOWN ISSUES
 - When clean exit ends another mod's crash, the game closes at once, so its last sound can be cut short.
 
 TESTED
-With the Steam version on Windows and on SteamOS (Proton), with Mod Engine 0.1.16.
+1.0 was tested with the Steam version on Windows and on SteamOS (Proton), with Mod Engine 0.1.16.
 
 CREDITS AND LICENSE
 Loaded by Ultimate ASI Loader (ThirteenAG, MIT), included as winmm.dll. {name} is under the MIT license

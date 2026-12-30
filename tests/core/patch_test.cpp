@@ -5,6 +5,7 @@
 #include "core/patch.h"
 
 #include "../fakes.h"
+#include "core/game.h"
 
 using namespace ds2;
 
@@ -43,9 +44,14 @@ static void refuses_a_place_that_wasnt_found_or_cant_be_read() {
 }
 
 static void says_why_a_place_wasnt_found() {
-    CHECK(!strcmp(patch_text(Patch::differs, "the login step has changed"), "the login step has changed"));
-    CHECK(!strcmp(patch_text(Patch::differs, ""), "game code differs"));
-    CHECK(!strcmp(patch_text(Patch::applied, ""), "applied"));
+    CHECK(!strcmp(PatchText(Patch::differs, "the login step has changed").text,
+                  "not applied (the login step has changed)"));
+    CHECK(!strcmp(PatchText(Patch::differs, "").text, "not applied (game code differs)"));
+    CHECK(!strcmp(PatchText(Patch::applied, "").text, "applied"));
+    // the longest reason a Place holds still fits
+    char why[sizeof game::Place{}.why];
+    memset(why, 'x', sizeof why - 1), why[sizeof why - 1] = 0;
+    CHECK(strlen(PatchText(Patch::differs, why).text) == strlen("not applied ()") + strlen(why));
 }
 
 static const modkit::test::Case CASES[] = {

@@ -8,8 +8,8 @@
 # the compiler is llvm-mingw 20261117 (UCRT), and the loader zip is Ultimate ASI Loader's release asset named in
 # LOADER_URL, downloaded beforehand. checks before writing anything: that the DLL, built as the tests build it
 # (build.py), is the build tested in game; that the loader zip and the DLL in it are the ones pinned; that
-# THIRD-PARTY.md's notices are the toolchain's own and the loader's license; and that the changelog and the README's
-# Tested section name this version.
+# THIRD-PARTY.md's notices are the toolchain's own and the loader's license; and that the changelog and both readmes'
+# Tested sections name this version.
 #
 # out: <out>/DS2_CleanLaunch_<version>.zip, which mirrors the game's folder: EXTRACT_TO_GAME_FOLDER.txt, and in Game/
 # the loader as winmm.dll, DS2_CleanLaunch.asi, DS2_CleanLaunch.ini, DS2_CleanLaunch_README.txt (README-release.txt),
@@ -128,6 +128,8 @@ def main():
         problems.append(f'CHANGELOG.md has no entry for {ver}')
     if not re.search(rf'^## Tested\n\n{re.escape(ver)} was tested', read(os.path.join(HERE, 'README.md')), re.M):
         problems.append(f"the README's Tested section doesn't name {ver}")
+    if f'\nTESTED\n{ver} was tested' not in read(os.path.join(HERE, 'README-release.txt')):
+        problems.append(f"README-release.txt's TESTED section doesn't name {ver}")
     if problems:
         sys.exit('nothing written:\n  ' + '\n  '.join(problems))
     readme = read(os.path.join(HERE, 'README-release.txt')).format(name=NAME, version=ver)

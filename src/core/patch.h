@@ -11,6 +11,7 @@
 #include <windows.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "arc-modkit/mem.h"
@@ -39,15 +40,18 @@ Patch change_bytes(uint8_t *at, const uint8_t (&was)[N], const uint8_t (&now)[N]
 }
 
 /// a patch's outcome in the log's words
-/// @param why what is wrong with the place, for one that wasn't found
-inline const char *patch_text(Patch p, const char *why) {
-    switch (p) {
-    case Patch::applied: return "applied";
-    case Patch::already: return "already made (left as it was)";
-    case Patch::differs: return *why ? why : "game code differs";
-    case Patch::failed: return "couldn't be made";
-    default: return "not tried";
+struct PatchText {
+    char text[104];
+    /// @param why what is wrong with the place, for one that wasn't found
+    PatchText(Patch p, const char *why) {
+        switch (p) {
+        case Patch::applied: strcpy(text, "applied"); break;
+        case Patch::already: strcpy(text, "already made (left as it was)"); break;
+        case Patch::differs: snprintf(text, sizeof text, "not applied (%s)", *why ? why : "game code differs"); break;
+        case Patch::failed: strcpy(text, "couldn't be made"); break;
+        default: strcpy(text, "not tried");
+        }
     }
-}
+};
 
 }  // namespace ds2
