@@ -27,19 +27,22 @@ INSTALL
      WINEDLLOVERRIDES="winmm=n,b" %command%
    or, with Mod Engine, to:
      WINEDLLOVERRIDES="dinput8,winmm=n,b" %command%
-3. Start the game. DS2_CleanLaunch.log, in the Game folder, should say "applied" for each fix.
+3. Start the game. DS2_CleanLaunch.log, in the Game folder, should start with this version and today's date, and say
+   "applied" for each fix.
 
 UPDATING FROM 1.0
-Also delete version.dll from the Game folder; {version} doesn't use it. On Linux or Steam Deck, change the launch
-options to the ones above. Your DS2_CleanLaunch.ini still works as it is.
+If you changed DS2_CleanLaunch.ini, keep yours when asked to replace it; it still works as it is. Then delete
+version.dll from the Game folder, which {version} doesn't use, and on Linux or Steam Deck change the launch options to
+the ones above.
 
 ABOUT WINMM.DLL
 .asi mods need an ASI loader to start them, and the zip includes one as winmm.dll (Ultimate ASI Loader v10.1.2). One
 loader starts every .asi mod. If your Game folder already has Ultimate ASI Loader from another mod, keep yours and leave
 ours out, as long as it's version 10.1 or later: this mod has to start before the game does, which older versions can't
-do. If your winmm.dll came with a mod that isn't an .asi mod, rename ours to dinput8.dll, which works only without Mod
-Engine, since that is Mod Engine's name. On Linux or Steam Deck, the launch options name the loader as you installed it.
-The mod is running if DS2_CleanLaunch.log appears beside it after the game starts.
+do, so replace an older one with ours. If your winmm.dll came with a mod that isn't an .asi mod, rename ours to
+dinput8.dll, which works only without Mod Engine, since that is Mod Engine's name. On Linux or Steam Deck, the launch
+options name the loader as you installed it. The mod is running if DS2_CleanLaunch.log appears beside it, with today's
+date, after the game starts.
 
 UNINSTALL
 Delete these from the Game folder: DS2_CleanLaunch.asi, DS2_CleanLaunch.ini, DS2_CleanLaunch.log,
