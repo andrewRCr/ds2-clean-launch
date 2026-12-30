@@ -88,6 +88,25 @@ BOOL CALLBACK find_main(HWND h, LPARAM lp) {
     return FALSE;
 }
 
+// watch a window of the game's just found: hook its thread, unless that is the one hooked already
+// @return false if the window has gone since. a hook set for thread 0 would be one for every program's windows
+bool watch(HWND h, HMODULE self, DWORD *hooked_tid) {
+    DWORD pid = 0;
+    const DWORD tid = GetWindowThreadProcessId(h, &pid);
+    if (!tid || pid != GetCurrentProcessId()) return false;
+    if (g_armed_at) modkit::log::line(1, "a new game window: not quitting after all");
+    g_main = h;
+    g_armed_at = 0;
+    if (tid == *hooked_tid) return true;
+    if (SetWindowsHookExW(WH_CALLWNDPROC, h_callwnd, self, tid)) {
+        *hooked_tid = tid;
+        modkit::log::line(1, "clean exit: watching the game's window");
+    } else {
+        modkit::log::line(1, "clean exit: couldn't watch the game's window (error %lu); not applied", GetLastError());
+    }
+    return true;
+}
+
 }  // namespace
 
 void run(HMODULE self) {
@@ -103,21 +122,7 @@ void run(HMODULE self) {
     for (;;) {
         HWND h = nullptr;
         EnumWindows(find_main, (LPARAM)&h);
-        if (h && h != g_main) {
-            DWORD tid = GetWindowThreadProcessId(h, nullptr);
-            if (g_armed_at) modkit::log::line(1, "a new game window: not quitting after all");
-            g_main = h;
-            g_armed_at = 0;
-            if (tid != hooked_tid) {
-                if (SetWindowsHookExW(WH_CALLWNDPROC, h_callwnd, self, tid)) {
-                    hooked_tid = tid;
-                    modkit::log::line(1, "clean exit: watching the game's window");
-                } else {
-                    modkit::log::line(1, "clean exit: couldn't watch the game's window (error %lu); not applied",
-                                      GetLastError());
-                }
-            }
-        }
+        if (h && h != g_main) watch(h, self, &hooked_tid);
         Sleep(g_main ? 250 : 100);
     }
 }
