@@ -102,7 +102,7 @@ static void logs_its_settings_and_changes_nothing_in_another_program() {
     CHECK(strstr(r.log, "DS2 Clean Launch 1.1, ") != nullptr);
     CHECK(strstr(r.log, ": offline_start=1 skip_logos=1 clean_exit=1\n") != nullptr);
     CHECK(strstr(r.log, "none of the game's code found (timestamp ") != nullptr);
-    CHECK(strstr(r.log, "; the login step's table not found); nothing changed\n") != nullptr);
+    CHECK(strstr(r.log, "; the title menu not found); nothing changed\n") != nullptr);
     CHECK(strstr(r.log, "version.dll") == nullptr);
 }
 

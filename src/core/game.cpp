@@ -114,26 +114,27 @@ struct Search {
     }
 
     void offline(OfflineCode *out) const {
-        const uint8_t *menu = function(TITLE_MENU, pat::kTitleMenu, &out->target);
-        const uint8_t *made = menu ? once(NOTICE_MADE, "the offline notice", &out->target) : nullptr;
-        if (made && (uint8_t)(pat::kOfflineNotice + made[pat::kNoticeToMenu]) != menu[pat::kTitleMenuNumber]) {
-            fail(&out->target, "the title menu's number differs in two places");
-            made = nullptr;
+        // skipping the login sends the title down its offline branch, so that branch is checked to the end first: to
+        // the notice, and from there to the menu. if any of it isn't the game's own, neither place is used
+        Place branch;
+        const uint8_t *menu = function(TITLE_MENU, pat::kTitleMenu, &branch);
+        const uint8_t *made = menu ? once(NOTICE_MADE, "the offline notice", &branch) : nullptr;
+        uint8_t *table = nullptr;
+        if (made) {
+            out->title_menu = menu[pat::kTitleMenuNumber];
+            const Change target = {pat::kOfflineTarget, 1, &pat::kOfflineNotice, &out->title_menu};
+            if ((uint8_t)(pat::kOfflineNotice + made[pat::kNoticeToMenu]) != out->title_menu)
+                fail(&branch, "the title menu's number differs in two places");
+            else table = function(POLICY_NEXT, pat::kPolicyNext, &branch, &target);
         }
-        if (made) out->title_menu = menu[pat::kTitleMenuNumber];
-        const Change jump = {pat::kPolicyJump, sizeof pat::kPolicyJumpWas, pat::kPolicyJumpWas, pat::kPolicyJumpNow};
-        const Change target = {pat::kOfflineTarget, 1, &pat::kOfflineNotice, &out->title_menu};
-        uint8_t *update = function(POLICY, pat::kPolicy, &out->jump, &jump);
-        Place next;
-        uint8_t *table = function(POLICY_NEXT, pat::kPolicyNext, &next, made ? &target : nullptr);
         if (!table) {
-            // skipping the login is only safe while the offline branch leads where it did, so neither is used
-            out->jump = next;
-            if (made) out->target = next;
+            out->jump = out->target = branch;
             return;
         }
+        const Change jump = {pat::kPolicyJump, sizeof pat::kPolicyJumpWas, pat::kPolicyJumpWas, pat::kPolicyJumpNow};
+        uint8_t *update = function(POLICY, pat::kPolicy, &out->jump, &jump);
         if (update) out->jump.at = update + pat::kPolicyJump;
-        if (made) out->target.at = table + pat::kOfflineTarget;
+        out->target.at = table + pat::kOfflineTarget;
     }
 
     void logos(LogoCode *out) const {

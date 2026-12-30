@@ -55,7 +55,7 @@ static void code_that_isnt_there_is_said_to_be_missing() {
     MadeUp m;
     game::Code c = game::find(m.base);
     CHECK(!c.any());
-    CHECK(!strcmp(c.offline.jump.why, "the login step's table not found"));
+    CHECK(!strcmp(c.offline.jump.why, "the title menu not found"));
     CHECK(!strcmp(c.offline.target.why, "the title menu not found"));
     CHECK(!strcmp(c.logos.result.why, "the logos' table not found"));
     CHECK(!strcmp(c.quit.call.why, "the session manager's destructor not found"));
@@ -145,9 +145,9 @@ static void a_changed_function_leaves_out_only_its_fix() {
     } changes[] = {
         {0xf9045, false, true, true, true, "the login step"},
         {0xf9524, false, false, true, true, "the login step's table"},
-        {0xf7ad7, true, false, true, true, "the offline notice"},
-        {0xf7ae0, true, false, true, true, "where the offline notice leads"},
-        {0xfd666, true, false, true, true, "the title menu"},
+        {0xf7ad7, false, false, true, true, "the offline notice"},
+        {0xf7ae0, false, false, true, true, "where the offline notice leads"},
+        {0xfd666, false, false, true, true, "the title menu"},
         {0xfd982, true, true, false, true, "the logos' start"},
         {0xfec5f, true, true, false, true, "the logos' update"},
         {0xfe0aa, true, true, false, true, "the logos' table"},
@@ -167,12 +167,16 @@ static void a_changed_function_leaves_out_only_its_fix() {
     VirtualFree(img, 0, MEM_RELEASE);
 }
 
-static void a_menu_number_that_disagrees_is_refused() {
+static void a_notice_that_leads_elsewhere_keeps_the_login() {
     uint8_t *img = real_game();
     if (!img) return;
-    img[0xf7ae0]++;  // the notice now leads to 0x48
+    // the notice leads back to the login step, 0x37: sent to it, the title would go round between the two
+    img[0xf7ae0] = 0x37 - 0x2a;
     game::Code c = game::find(img, EXE_BASE);
     CHECK(!c.offline.target.at && !strcmp(c.offline.target.why, "the title menu's number differs in two places"));
+    offline_start::Result r = offline_start::apply(c.offline);
+    CHECK(r.no_login == Patch::differs && r.no_notice == Patch::not_tried);
+    CHECK(!memcmp(img + 0xf9077, "\x74\x12", 2) && img[0xf95a3] == 0x2a);
     VirtualFree(img, 0, MEM_RELEASE);
 }
 
@@ -207,7 +211,7 @@ static const modkit::test::Case CASES[] = {
     CASE(finds_the_real_game_wherever_it_loads),
     CASE(the_fixes_apply_to_the_real_game_once),
     CASE(a_changed_function_leaves_out_only_its_fix),
-    CASE(a_menu_number_that_disagrees_is_refused),
+    CASE(a_notice_that_leads_elsewhere_keeps_the_login),
     CASE(an_offline_branch_leading_elsewhere_is_refused),
     CASE(a_different_call_target_doesnt_matter),
 };
