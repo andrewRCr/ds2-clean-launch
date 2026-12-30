@@ -8,14 +8,15 @@
 // catch for another mod's (clean_exit.cpp). game.cpp finds the game's code by its bytes, and a fix whose code is
 // missing or changed is left out. offline start and the logo skip have to change the game's code before any of it runs,
 // so the search and they run in the entry point itself, with no Windows calls but kernel32's, and the quit fix with
-// them; the catch runs on the DLL's own thread. log: DS2_CleanLaunch.log beside the DLL (log=1), rewritten at each
-// launch.
+// them; the catch runs on the DLL's own thread. Ultimate ASI Loader loads the DLL that early because of the resource in
+// early.rc. log: DS2_CleanLaunch.log beside the DLL (log=1), rewritten at each launch.
 
 #define WIN32_LEAN_AND_MEAN
 #include "arc-modkit/check.h"
 #include "arc-modkit/ini.h"
 #include "arc-modkit/log.h"
 #include "core/game.h"
+#include "core/leftover.h"
 #include "core/settings.h"
 #include "features/clean_exit.h"
 #include "features/offline_start.h"
@@ -25,7 +26,7 @@
 #include <windows.h>
 #include <wchar.h>
 
-#define VERSION "1.0"
+#define VERSION "1.1"
 
 namespace ds2 {
 namespace {
@@ -40,7 +41,9 @@ offline_start::Result g_offline;
 Patch g_logos = Patch::not_tried;
 Patch g_quit = Patch::not_tried;
 
-DWORD WINAPI worker(LPVOID) {
+// 1.0, left behind, writes the same log from a thread of its own. the file takes one writer at a time, and no thread
+// runs before the entry points are done, so opened from there it is this DLL's.
+void open_log() {
     wchar_t path[1100];
     _snwprintf(path, 1100, L"%lsDS2_CleanLaunch.log", g_dir);
     modkit::log::Options lo;
@@ -48,11 +51,17 @@ DWORD WINAPI worker(LPVOID) {
     lo.level = g_found && g_settings.log ? 1 : 0;
     lo.clock = true;  // the time of day, to match against the save's
     modkit::log::open(lo);
+}
+
+DWORD WINAPI worker(LPVOID) {
     SYSTEMTIME t;
     GetLocalTime(&t);
     modkit::log::line(1, "DS2 Clean Launch %s, %04u-%02u-%02u: offline_start=%d skip_logos=%d clean_exit=%d", VERSION,
                       t.wYear, t.wMonth, t.wDay, g_settings.offline_start, g_settings.skip_logos,
                       g_settings.clean_exit);
+    wchar_t game_dir[1024];
+    if (modkit::ini::module_dir(nullptr, game_dir, 1024) && has_leftover(game_dir))
+        modkit::log::line(1, "DS2 Clean Launch 1.0 is still installed: delete version.dll from the game's Game folder");
     const uint32_t timestamp = modkit::pe_timestamp((const uint8_t *)GetModuleHandleW(nullptr));
     if (!g_code.any()) {
         modkit::log::line(1, "none of the game's code found (timestamp %08x; %s); nothing changed", timestamp,
@@ -90,6 +99,7 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         g_found = modkit::ini::module_dir(inst, g_dir, 1024);
         _snwprintf(path, 1100, L"%lsDS2_CleanLaunch.ini", g_dir);
         if (g_found) g_settings = read_settings(path);
+        open_log();
         LARGE_INTEGER frequency, start, end;
         QueryPerformanceFrequency(&frequency);
         QueryPerformanceCounter(&start);

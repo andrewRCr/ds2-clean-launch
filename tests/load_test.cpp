@@ -1,144 +1,145 @@
 // SPDX-License-Identifier: MIT
 
-// load_test.cpp: tests of the built DLL, loaded as another program would load a version.dll
+// load_test.cpp: tests of the built DLL, loaded into another program as an ASI loader loads it
 //
-//   load_test.exe --dll <version.dll> [case ...]
+//   load_test.exe --dll <DS2_CleanLaunch.asi> [case ...]
 //
-// each case runs a child of this program in a folder of its own, holding the DLL and the settings the case writes.
-// this program isn't the game, so there the DLL must forward every version.dll function, log its settings and change
-// nothing.
+// each case runs a copy of this program in a folder of its own, holding the DLL and the files the case writes. this
+// program isn't the game, so there the DLL must log its settings and change nothing.
 
 #include <windows.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <wchar.h>
 
 #include "arc-modkit/test.h"
 
-static const char *const EXPORTS[] = {
-    "GetFileVersionInfoA",     "GetFileVersionInfoByHandle", "GetFileVersionInfoExA",     "GetFileVersionInfoExW",
-    "GetFileVersionInfoSizeA", "GetFileVersionInfoSizeExA",  "GetFileVersionInfoSizeExW", "GetFileVersionInfoSizeW",
-    "GetFileVersionInfoW",     "VerFindFileA",               "VerFindFileW",              "VerInstallFileA",
-    "VerInstallFileW",         "VerLanguageNameA",           "VerLanguageNameW",          "VerQueryValueA",
-    "VerQueryValueW",
+// what a case gives its folder
+struct Setup {
+    const char *name;               // the folder's, after the test's own
+    const char *ini = nullptr;      // the settings file's text, or none
+    const wchar_t *left = nullptr;  // a version.dll holding this text, or none
 };
 
-// load the DLL from a folder of its own holding the settings given (none if ini is null), in a child process of this
-// program, and read back its log
-// @return the child's exit status (0: it loaded the DLL and every forwarded call worked), or -1 if it couldn't run;
-//         *exists says whether the DLL wrote a log file at all
-static int load_dll(const char *name, const char *ini, char *log, size_t size, bool *exists) {
-    wchar_t self[MAX_PATH], dir[MAX_PATH], path[MAX_PATH], cmd[3 * MAX_PATH];
-    log[0] = 0;
-    *exists = false;
-    wchar_t dll[MAX_PATH];
+// what came of it
+struct Result {
+    int status = -1;         // the child's exit status (0: every check in host() passed), or -1 if it couldn't run
+    bool logged = false;     // the DLL wrote a log
+    char log[4096] = {};     // the log's text
+};
+
+static void write_file(const wchar_t *path, const void *data, size_t n) {
+    HANDLE f = CreateFileW(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+    DWORD w;
+    WriteFile(f, data, (DWORD)n, &w, nullptr);
+    CloseHandle(f);
+}
+
+// run the copy of this program in the case's folder, and read back the DLL's log
+static Result load(const Setup &setup) {
+    Result r;
+    wchar_t dll[MAX_PATH], self[MAX_PATH], temp[MAX_PATH], dir[MAX_PATH], path[MAX_PATH], cmd[2 * MAX_PATH];
     const char *given = modkit::test::option("--dll");
-    if (!given || !MultiByteToWideChar(CP_ACP, 0, given, -1, dll, MAX_PATH)) return -1;
+    if (!given || !MultiByteToWideChar(CP_ACP, 0, given, -1, dll, MAX_PATH)) return r;
     GetModuleFileNameW(nullptr, self, MAX_PATH);
-    GetTempPathW(MAX_PATH, path);
-    _snwprintf(dir, MAX_PATH, L"%lscleanlaunch_test_%hs_%lu", path, name, GetCurrentProcessId());
+    GetTempPathW(MAX_PATH, temp);
+    _snwprintf(dir, MAX_PATH, L"%lscleanlaunch_test_%hs_%lu", temp, setup.name, GetCurrentProcessId());
     CreateDirectoryW(dir, nullptr);
-    _snwprintf(path, MAX_PATH, L"%ls\\version.dll", dir);
-    if (!CopyFileW(dll, path, FALSE)) return -1;
+    _snwprintf(path, MAX_PATH, L"%ls\\DS2_CleanLaunch.asi", dir);
+    if (!CopyFileW(dll, path, FALSE)) return r;
     _snwprintf(path, MAX_PATH, L"%ls\\DS2_CleanLaunch.ini", dir);
-    DeleteFileW(path);
-    if (ini) {
-        HANDLE f = CreateFileW(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
-        DWORD w;
-        WriteFile(f, ini, (DWORD)strlen(ini), &w, nullptr);
-        CloseHandle(f);
-    }
-    _snwprintf(path, MAX_PATH, L"%ls\\DS2_CleanLaunch.log", dir);
-    DeleteFileW(path);
-    _snwprintf(cmd, 3 * MAX_PATH, L"\"%ls\" --host \"%ls\"", self, dir);
+    if (setup.ini) write_file(path, setup.ini, strlen(setup.ini));
+    _snwprintf(path, MAX_PATH, L"%ls\\version.dll", dir);
+    if (setup.left) write_file(path, setup.left, (wcslen(setup.left) + 1) * sizeof *setup.left);
+    _snwprintf(path, MAX_PATH, L"%ls\\host.exe", dir);
+    if (!CopyFileW(self, path, FALSE)) return r;
+    _snwprintf(cmd, 2 * MAX_PATH, L"\"%ls\" --host", path);
     STARTUPINFOW si = {};
     si.cb = sizeof si;
     PROCESS_INFORMATION pi;
-    if (!CreateProcessW(nullptr, cmd, nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) return -1;
+    if (!CreateProcessW(nullptr, cmd, nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) return r;
     DWORD status = (DWORD)-1;
     if (WaitForSingleObject(pi.hProcess, 10000) == WAIT_OBJECT_0) GetExitCodeProcess(pi.hProcess, &status);
     CloseHandle(pi.hThread), CloseHandle(pi.hProcess);
+    r.status = (int)status;
+    _snwprintf(path, MAX_PATH, L"%ls\\DS2_CleanLaunch.log", dir);
     HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
     if (f != INVALID_HANDLE_VALUE) {
         DWORD got = 0;
-        *exists = true;
-        ReadFile(f, log, (DWORD)size - 1, &got, nullptr);
-        log[got] = 0;
+        r.logged = true;
+        ReadFile(f, r.log, sizeof r.log - 1, &got, nullptr);
         CloseHandle(f);
     }
-    return (int)status;
+    for (const wchar_t *name : (const wchar_t *const[]){L"DS2_CleanLaunch.asi", L"DS2_CleanLaunch.ini",
+                                                        L"DS2_CleanLaunch.log", L"version.dll", L"host.exe"}) {
+        _snwprintf(path, MAX_PATH, L"%ls\\%ls", dir, name);
+        DeleteFileW(path);
+    }
+    RemoveDirectoryW(dir);
+    return r;
 }
 
-// the child: load the DLL as a version.dll, check every export is there and that forwarded calls of two, four and
-// three arguments reach the system's version.dll (kernel32's version resource, read through them), then give the
-// DLL's thread half a second to log
-static int host(const wchar_t *dir) {
-    wchar_t path[MAX_PATH], sys[MAX_PATH];
-    _snwprintf(path, MAX_PATH, L"%ls\\version.dll", dir);
-    HMODULE m = LoadLibraryW(path);
+// the child: load the DLL, check that it asks for early loading and exports nothing, then open its log for writing as
+// 1.0 does (rewriting it), and give the DLL's thread half a second to log
+static int host() {
+    HMODULE m = LoadLibraryW(L".\\DS2_CleanLaunch.asi");
     if (!m) return 2;
-    for (const char *e : EXPORTS)
-        if (!GetProcAddress(m, e)) return 3;
-    using SizeW = DWORD(WINAPI *)(const wchar_t *, DWORD *);
-    using InfoW = BOOL(WINAPI *)(const wchar_t *, DWORD, DWORD, void *);
-    using QueryW = BOOL(WINAPI *)(const void *, const wchar_t *, void **, UINT *);
-    auto size_w = (SizeW)(void *)GetProcAddress(m, "GetFileVersionInfoSizeW");
-    auto info_w = (InfoW)(void *)GetProcAddress(m, "GetFileVersionInfoW");
-    auto query_w = (QueryW)(void *)GetProcAddress(m, "VerQueryValueW");
-    GetSystemDirectoryW(sys, MAX_PATH);
-    wcscat(sys, L"\\kernel32.dll");
-    DWORD handle, n = size_w(sys, &handle);
-    static char info[1 << 16];
-    if (!n || n > sizeof info) return 4;
-    if (!info_w(sys, 0, n, info)) return 5;
-    VS_FIXEDFILEINFO *ffi = nullptr;
-    UINT len = 0;
-    if (!query_w(info, L"\\", (void **)&ffi, &len) || len != sizeof *ffi || ffi->dwSignature != 0xFEEF04BD) return 6;
+    if (!FindResourceW(m, L"UAL_EARLY", (LPCWSTR)RT_RCDATA)) return 3;
+    auto *nt = (const IMAGE_NT_HEADERS64 *)((const uint8_t *)m + *(const uint32_t *)((const uint8_t *)m + 0x3c));
+    if (nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT].Size) return 4;
+    HANDLE f = CreateFileW(L"DS2_CleanLaunch.log", GENERIC_WRITE, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (f != INVALID_HANDLE_VALUE) return 5;  // the DLL doesn't hold its log: 1.0 could rewrite it
+    const bool no_log = GetLastError() == ERROR_FILE_NOT_FOUND;
+    if (!no_log && GetLastError() != ERROR_SHARING_VIOLATION) return 6;
     Sleep(500);
     return 0;
 }
 
-static void forwards_every_version_function() {
-    char log[4096];
-    bool exists;
-    CHECK(load_dll("forward", nullptr, log, sizeof log, &exists) == 0);
-}
-
 static void logs_its_settings_and_changes_nothing_in_another_program() {
-    char log[4096];
-    bool exists;
-    CHECK(load_dll("settings", nullptr, log, sizeof log, &exists) == 0);
-    CHECK(strstr(log, "DS2 Clean Launch 1.0, ") != nullptr);
-    CHECK(strstr(log, ": offline_start=1 skip_logos=1 clean_exit=1\n") != nullptr);
-    CHECK(strstr(log, "none of the game's code found (timestamp ") != nullptr);
-    CHECK(strstr(log, "; the login step's table not found); nothing changed\n") != nullptr);
+    Result r = load({"settings"});
+    CHECK(r.status == 0);
+    CHECK(strstr(r.log, "DS2 Clean Launch 1.1, ") != nullptr);
+    CHECK(strstr(r.log, ": offline_start=1 skip_logos=1 clean_exit=1\n") != nullptr);
+    CHECK(strstr(r.log, "none of the game's code found (timestamp ") != nullptr);
+    CHECK(strstr(r.log, "; the login step's table not found); nothing changed\n") != nullptr);
+    CHECK(strstr(r.log, "version.dll") == nullptr);
 }
 
 static void reads_the_ini_beside_it() {
-    char log[4096];
-    bool exists;
-    CHECK(load_dll("offlineoff", "[main]\r\noffline_start=0\r\n", log, sizeof log, &exists) == 0);
-    CHECK(strstr(log, ": offline_start=0 skip_logos=1 clean_exit=1\n") != nullptr);
+    Result r = load({"offlineoff", "[main]\r\noffline_start=0\r\n"});
+    CHECK(r.status == 0);
+    CHECK(strstr(r.log, ": offline_start=0 skip_logos=1 clean_exit=1\n") != nullptr);
 }
 
 static void writes_no_log_with_log_0() {
-    char log[4096];
-    bool exists;
-    CHECK(load_dll("nolog", "[main]\r\nlog=0\r\n", log, sizeof log, &exists) == 0);
-    CHECK(!exists);
+    Result r = load({"nolog", "[main]\r\nlog=0\r\n"});
+    CHECK(r.status == 0);
+    CHECK(!r.logged);
+}
+
+static void says_to_delete_a_version_dll_left_from_1_0() {
+    Result r = load({"leftover", nullptr, L"%lsDS2_CleanLaunch.log"});
+    CHECK(r.status == 0);
+    CHECK(strstr(r.log, "DS2 Clean Launch 1.0 is still installed: delete version.dll from the game's Game folder\n") !=
+          nullptr);
 }
 
 static const modkit::test::Case CASES[] = {
-    CASE(forwards_every_version_function),
     CASE(logs_its_settings_and_changes_nothing_in_another_program),
     CASE(reads_the_ini_beside_it),
     CASE(writes_no_log_with_log_0),
+    CASE(says_to_delete_a_version_dll_left_from_1_0),
 };
 
 int main(int argc, char **argv) {
-    if (argc == 3 && !strcmp(argv[1], "--host")) {
+    if (argc == 2 && !strcmp(argv[1], "--host")) {
+        // the case's folder, where this copy is
         wchar_t dir[MAX_PATH];
-        return MultiByteToWideChar(CP_ACP, 0, argv[2], -1, dir, MAX_PATH) ? host(dir) : 1;
+        GetModuleFileNameW(nullptr, dir, MAX_PATH);
+        *wcsrchr(dir, L'\\') = 0;
+        SetCurrentDirectoryW(dir);
+        return host();
     }
     return modkit::test::run(CASES, argc, argv);
 }

@@ -15,27 +15,39 @@ It replaces no game files and writes nothing to your save; remove it and the gam
 only: with offline start on, the game never logs in to its server.
 
 REQUIREMENTS
-- Dark Souls II: Scholar of the First Sin, the current Steam version. On any other version it changes nothing and says
-  so in its log.
-- Mod Engine (katalash) 0.1.16, with blockNetworkAccess=1 to keep the game offline.
+- Dark Souls II: Scholar of the First Sin on Steam (not the original Dark Souls II).
+- Windows, or Linux and Steam Deck through Proton.
+- Mod Engine isn't needed, but works alongside. If you turn offline_start off, keep Mod Engine's network block
+  (blockNetworkAccess=1 under [online] in modengine.ini) to stay offline.
 
 INSTALL
-1. Install Mod Engine: put its dinput8.dll and modengine.ini in the game's Game folder, beside DarkSoulsII.exe.
-   Then add these two lines at the end of modengine.ini, which Mod Engine's own copy doesn't have (if the file
-   already has an [online] section, set blockNetworkAccess=1 there instead):
-     [online]
-     blockNetworkAccess=1
-2. Copy the two files in this archive's Game folder, version.dll and DS2_CleanLaunch.ini, into the same Game
-   folder.
+1. Extract the zip into the game's folder, the one that holds the Game folder (in Steam: right-click the game, Manage,
+   Browse local files). The mod's files land in Game, beside DarkSoulsII.exe.
+2. On Linux or Steam Deck (Proton), set the game's launch options to:
+     WINEDLLOVERRIDES="winmm=n,b" %command%
+   or, with Mod Engine, to:
+     WINEDLLOVERRIDES="dinput8,winmm=n,b" %command%
 3. Start the game. DS2_CleanLaunch.log, in the Game folder, should say "applied" for each fix.
-On Linux or Steam Deck (Proton), also set the game's launch options to:
-     WINEDLLOVERRIDES="dinput8,version=n,b" %command%
-If another mod's instructions give WINEDLLOVERRIDES="dinput8=n,b", use this line instead: it covers both.
+
+UPDATING FROM 1.0
+Also delete version.dll from the Game folder; {version} doesn't use it. On Linux or Steam Deck, change the launch
+options to the ones above. Your DS2_CleanLaunch.ini still works as it is.
+
+ABOUT WINMM.DLL
+.asi mods need an ASI loader to start them, and the zip includes one as winmm.dll (Ultimate ASI Loader v10.1.2). One
+loader starts every .asi mod. If your Game folder already has Ultimate ASI Loader from another mod, keep yours and leave
+ours out, as long as it's version 10.1 or later: this mod has to start before the game does, which older versions can't
+do. If your winmm.dll came with a mod that isn't an .asi mod, rename ours to dinput8.dll, which works only without Mod
+Engine, since that is Mod Engine's name. On Linux or Steam Deck, the launch options name the loader as you installed it.
+The mod is running if DS2_CleanLaunch.log appears beside it after the game starts.
 
 UNINSTALL
-Delete version.dll and DS2_CleanLaunch.ini (and DS2_CleanLaunch.log, if there is one) from the Game folder.
+Delete these from the Game folder: DS2_CleanLaunch.asi, DS2_CleanLaunch.ini, DS2_CleanLaunch.log,
+DS2_CleanLaunch_README.txt, DS2_CleanLaunch_LICENSE.txt and DS2_CleanLaunch_THIRD-PARTY.md; and
+EXTRACT_TO_GAME_FOLDER.txt from the folder above it. Delete winmm.dll and its launch option too, unless another ASI mod
+still uses the loader.
 
-SETTINGS (DS2_CleanLaunch.ini, beside version.dll; read when the game starts)
+SETTINGS (DS2_CleanLaunch.ini, beside DS2_CleanLaunch.asi; read when the game starts)
 - offline_start=0 turns offline start off.
 - skip_logos=0 brings the intro logos back.
 - clean_exit=0 turns clean exit off.
@@ -44,8 +56,6 @@ SETTINGS (DS2_CleanLaunch.ini, beside version.dll; read when the game starts)
 COMPATIBILITY AND KNOWN ISSUES
 - It replaces no game files, so animation, regulation, param and visual mods don't conflict with it. DLL mods that
   Mod Engine chains, and a dxgi.dll renderer, load separately and don't conflict either.
-- The Game folder holds one version.dll: a mod that installs its own version.dll there can't be used alongside this
-  one.
 - If another mod has already changed the same part of the game's code, that fix stays off, and the log says so.
 - When clean exit ends another mod's crash, the game closes at once, so its last sound can be cut short.
 
@@ -53,6 +63,7 @@ TESTED
 With the Steam version on Windows and on SteamOS (Proton), with Mod Engine 0.1.16.
 
 CREDITS AND LICENSE
-Loaded by katalash's Mod Engine. {name} is under the MIT license (LICENSE.txt); the runtime code its compiler links in
-comes with its own notices (THIRD-PARTY.md).
+Loaded by Ultimate ASI Loader (ThirteenAG, MIT), included as winmm.dll. {name} is under the MIT license
+(DS2_CleanLaunch_LICENSE.txt); the loader's license and the notices for the runtime code its compiler links in are in
+DS2_CleanLaunch_THIRD-PARTY.md.
 Source code: https://github.com/andrewRCr/ds2-clean-launch

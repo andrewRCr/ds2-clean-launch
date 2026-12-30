@@ -7,11 +7,11 @@
 #
 # checks that src/arc-modkit/ is the copy its STAMP describes, that each setting in DS2_CleanLaunch.ini states the value
 # it ships and settings.h gives a missing line as its default, and that each header compiles on its own; builds
-# version.dll (build.py), a test program for each tests/core/<name>_test.cpp and tests/features/<name>_test.cpp, and
-# load_test.exe, into build/ (which Git ignores), and runs them. the tests run under Wine when not on Windows (wine from
-# PATH, or --wine; WINEPREFIX as set in the environment). --exe gives the game's own DarkSoulsII.exe, for the cases that
-# check the real game's code; without it those are skipped. one program can run by itself with a case's name. exit
-# status 0 if everything passes.
+# DS2_CleanLaunch.asi (build.py), a test program for each tests/core/<name>_test.cpp and
+# tests/features/<name>_test.cpp, and load_test.exe, into build/ (which Git ignores), and runs them. the tests run under
+# Wine when not on Windows (wine from PATH, or --wine; WINEPREFIX as set in the environment). --exe gives the game's own
+# DarkSoulsII.exe, for the cases that check the real game's code; without it those are skipped. one program can run by
+# itself with a case's name. exit status 0 if everything passes.
 #
 # a test compiles in the sources it names (#include "features/<name>.cpp"), so its cases reach their state; the other
 # sources in core/ and features/ are linked in as built once for the tests.
@@ -124,11 +124,10 @@ def main():
         subprocess.run([cxx, *CXXFLAGS, '-static', '-o', test_exe(test), path, *linked], check=True)
 
     def run_test(test):
-        if test == 'load_test':  # Wine loads its own version.dll unless told to take the one beside the program
-            given, test_env = ['--dll', windows_path(dll)], dict(env, WINEDLLOVERRIDES='version=n,b')
-        else:
-            given, test_env = ['--exe', windows_path(opts['--exe'])] if opts['--exe'] else [], env
-        return subprocess.run([*wine, test_exe(test), *given], env=test_env, stdout=subprocess.PIPE,
+        given = ['--dll', windows_path(dll)] if test == 'load_test' else []
+        if test != 'load_test' and opts['--exe']:
+            given = ['--exe', windows_path(opts['--exe'])]
+        return subprocess.run([*wine, test_exe(test), *given], env=env, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True, errors='replace')
 
     # each step's jobs don't depend on each other, so they run side by side; what they say is printed in order

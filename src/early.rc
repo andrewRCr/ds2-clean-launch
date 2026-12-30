@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MIT
+
+// early.rc: asks Ultimate ASI Loader (10.1.0 or later) to load the mod early
+//
+// by default the loader starts its plugins once the game's own code runs. with this resource it loads the mod from its
+// own entry point, before the game's, and so before any code the mod changes has run.
+
+UAL_EARLY RCDATA { 1 }

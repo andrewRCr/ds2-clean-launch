@@ -5,8 +5,9 @@
 #
 #   build.py <x86_64-w64-mingw32-clang++> [out dir]
 #
-# the compiler is llvm-mingw's (UCRT). out (default build/): version.dll, built from every .cpp under src/ with no PE
-# timestamp, so the same compiler gives the same bytes. prints its size and sha256.
+# the compiler is llvm-mingw's (UCRT), with its windres beside it. out (default build/): DS2_CleanLaunch.asi, a DLL
+# built from every .cpp under src/ and early.rc, with no PE timestamp, so the same compiler gives the same bytes. it
+# exports nothing: Ultimate ASI Loader calls nothing in it. prints its size and sha256.
 #
 # the sources are listed sorted by file name, not path: the order decides the functions' order in the DLL, so a file
 # moved between src/'s folders leaves the bytes unchanged. two sources with one name would make that order unclear,
@@ -21,8 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'src')
 CXXFLAGS = ['-std=c++20', '-fno-exceptions', '-fno-rtti', '-O2', '-Wall', '-Wextra', '-Wdocumentation', '-Werror',
             '-I', SRC]
-DLL_FLAGS = ['-shared', '-static', '-s', '-Wl,--no-insert-timestamp']
-DLL = 'version.dll'  # the export table holds the output's file name
+DLL_FLAGS = ['-shared', '-static', '-s', '-Wl,--no-insert-timestamp', '-Wl,--exclude-all-symbols']
+DLL = 'DS2_CleanLaunch.asi'
 
 
 def cpp_files(src):
@@ -41,8 +42,11 @@ def build(cxx, out):
     """build the DLL into the folder out, and return its path"""
     os.makedirs(out, exist_ok=True)
     dll = os.path.join(out, DLL)
-    subprocess.run([cxx, *CXXFLAGS, *DLL_FLAGS, '-o', dll, *cpp_files(SRC), os.path.join(SRC, 'version.def')],
-                   check=True)
+    early = os.path.join(out, 'early.o')
+    folder, name = os.path.split(cxx)
+    windres = os.path.join(folder, name.replace('clang++', 'windres'))
+    subprocess.run([windres, '-i', os.path.join(SRC, 'early.rc'), '-o', early], check=True)
+    subprocess.run([cxx, *CXXFLAGS, *DLL_FLAGS, '-o', dll, *cpp_files(SRC), early], check=True)
     return dll
 
 

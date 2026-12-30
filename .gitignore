@@ -1,4 +1,5 @@
 # builds and logs
+*.asi
 *.dll
 *.log
 build/

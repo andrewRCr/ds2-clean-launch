@@ -1,7 +1,7 @@
 # DS2 Clean Launch
 
 Dark Souls II: Scholar of the First Sin, started straight to its title screen and closed without a crash. Three small
-fixes in one `version.dll`, each switchable in `DS2_CleanLaunch.ini`:
+fixes in one small DLL, each switchable in `DS2_CleanLaunch.ini`:
 
 - **Intro skip.** The three intro logos (Bandai Namco, FromSoftware, Havok) don't play: the game opens on its title
   screen.
@@ -17,32 +17,35 @@ with offline start on, the game never logs in to its server.
 
 ## Requirements
 
-- Dark Souls II: Scholar of the First Sin, the current Steam version. The mod finds the game's code by its bytes: on
-  another version, a fix whose code is missing or different stays off, and the log says which part and why.
-- Windows, or Linux and Steam Deck under Proton.
-- Mod Engine 1 (katalash, 0.1.16), with `blockNetworkAccess=1` to keep the game offline.
+- Dark Souls II: Scholar of the First Sin on Steam (not the original Dark Souls II).
+- Windows, or Linux and Steam Deck through Proton. The zip includes Ultimate ASI Loader as `winmm.dll`, which loads
+  `DS2_CleanLaunch.asi` and any other ASI mods.
+- Mod Engine isn't needed, but works alongside. If you turn `offline_start` off, keep Mod Engine's network block
+  (`blockNetworkAccess=1` under `[online]` in `modengine.ini`) to stay offline.
 
 ## Install and remove
 
-From the release zip, `DS2_CleanLaunch_1.0.zip`:
-
-1. Install Mod Engine: put its `dinput8.dll` and `modengine.ini` in the game's `Game` folder, beside
-   `DarkSoulsII.exe`. Then add these two lines at the end of `modengine.ini`, which Mod Engine's own copy doesn't have
-   (if the file already has an `[online]` section, set `blockNetworkAccess=1` there instead):
-
-       [online]
-       blockNetworkAccess=1
-
-2. Copy the two files in the zip's `Game` folder, `version.dll` and `DS2_CleanLaunch.ini`, into the same `Game`
-   folder.
+1. Extract the zip into the game's folder, the one that holds the `Game` folder (in Steam: right-click the game, Manage,
+   Browse local files). The mod's files land in `Game`, beside `DarkSoulsII.exe`.
+2. On Linux or Steam Deck, set the game's launch options to `WINEDLLOVERRIDES="winmm=n,b" %command%`, or with Mod Engine
+   to `WINEDLLOVERRIDES="dinput8,winmm=n,b" %command%`.
 3. Start the game. `DS2_CleanLaunch.log`, in the `Game` folder, should say "applied" for each fix.
 
-Under Proton, also set the game's launch options to `WINEDLLOVERRIDES="dinput8,version=n,b" %command%`, so Wine loads
-both DLLs from the game folder. If another mod's instructions give `WINEDLLOVERRIDES="dinput8=n,b"`, use this line
-instead: it covers both.
+**Updating from 1.0:** also delete `version.dll` from the `Game` folder; 1.1 doesn't use it. On Linux or Steam Deck,
+change the launch options to the ones above. Your `DS2_CleanLaunch.ini` still works as it is.
 
-To remove it, delete `version.dll` and `DS2_CleanLaunch.ini` (and `DS2_CleanLaunch.log`, if there is one) from
-the `Game` folder.
+**About `winmm.dll`.** `.asi` mods need an ASI loader to start them, and the zip includes one as `winmm.dll` (Ultimate
+ASI Loader v10.1.2). One loader starts every `.asi` mod. If your `Game` folder already has Ultimate ASI Loader from
+another mod, keep yours and leave ours out, as long as it's version 10.1 or later: this mod has to start before the game
+does, which older versions can't do. If your `winmm.dll` came with a mod that isn't an `.asi` mod, rename ours to
+`dinput8.dll`, which works only without Mod Engine, since that is Mod Engine's name. On Linux or Steam Deck, the launch
+options name the loader as you installed it. The mod is running if `DS2_CleanLaunch.log` appears beside it after the
+game starts.
+
+To remove it, delete `DS2_CleanLaunch.asi`, `DS2_CleanLaunch.ini`, `DS2_CleanLaunch.log`, `DS2_CleanLaunch_README.txt`,
+`DS2_CleanLaunch_LICENSE.txt` and `DS2_CleanLaunch_THIRD-PARTY.md` from the `Game` folder, and
+`EXTRACT_TO_GAME_FOLDER.txt` from the folder above it. Delete `winmm.dll` and its launch option too, unless another ASI
+mod still uses the loader.
 
 ## Settings
 
@@ -60,8 +63,6 @@ its default:
 
 - It replaces no game files, so animation, regulation, param and visual mods don't conflict with it. DLL mods that Mod
   Engine chains, and a `dxgi.dll` renderer, load separately and don't conflict either.
-- The `Game` folder holds one `version.dll`: a mod that installs its own `version.dll` there can't be used alongside
-  this one.
 - If another mod has already changed the same part of the game's code, that fix stays off, and the log says so.
 - When clean exit ends another mod's crash, the game closes at once, so its last sound can be cut short.
 
@@ -75,17 +76,17 @@ With llvm-mingw 20261117 (UCRT, `x86_64-w64-mingw32-clang++`), and Wine on Linux
 
     python3 build.py <x86_64-w64-mingw32-clang++>
     python3 tests/run.py <x86_64-w64-mingw32-clang++> [--wine <wine>] [--exe <DarkSoulsII.exe>]
-    python3 release.py <x86_64-w64-mingw32-clang++> <out dir>
+    python3 release.py <x86_64-w64-mingw32-clang++> <out dir> --loader <Ultimate-ASI-Loader-NoPDB_x64.zip>
 
-The first builds `version.dll` into `build/`. The second does too, and runs the tests; `--exe` adds the patches checked
-against the game's own exe. The third builds the release zip, `DS2_CleanLaunch_1.0.zip`, and checks the DLL against the
-build tested in game (1.0: sha256 `02604f01527b45ef…`; the build is reproducible) and the notices in `THIRD-PARTY.md`
-against the toolchain's own files.
+The first builds `DS2_CleanLaunch.asi` into `build/`; the same compiler gives the same bytes. The second does too, and
+runs the tests; `--exe` adds those that check the game's own exe. The third builds the release zip, and stops unless the
+DLL is the build tested in game, the loader zip (v10.1.2, from Ultimate ASI Loader's releases) is the one it names, and
+the notices in `THIRD-PARTY.md` match their sources.
 
-CI (`.github/workflows/ci.yml`) does both at every push: the tests on Windows, without `--exe`, and the release build
-on Linux with the same llvm-mingw, which fails unless the DLL matches.
+CI (`.github/workflows/ci.yml`) does both at every push: the tests on Windows, without `--exe`, and the release build on
+Linux with the same llvm-mingw.
 
 ## License and credits
 
 MIT (`LICENSE`); `src/arc-modkit/` carries its own MIT `LICENSE`. Third-party software is listed in `THIRD-PARTY.md`,
-with the notices for the runtime code the compiler links into the DLL; the release ships it.
+with the notices for the loader and for the runtime code the compiler links into the DLL; the release ships it.
