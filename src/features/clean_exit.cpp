@@ -3,7 +3,7 @@
 // clean_exit.cpp: when another mod crashes while the game quits, end it cleanly instead of leaving an error box
 //
 // the game's own crash at quit is stopped by quit_fix.cpp. this is for a crash in another mod's code as the game shuts
-// down: seen with DS2LightingEngine under Proton, a call to an address near zero from its dxgi.dll about 250 ms after
+// down: seen with DS2LightingEngine under Proton, a call to a bad address from its dxgi.dll about 250 ms after
 // the game's window gets WM_DESTROY, which leaves the game with an error box. the game has saved before its window
 // goes, and saves nothing after. so nothing is caught until the window gets WM_DESTROY, which happens only when
 // quitting; for ARMED_MS after that, the first system error ends the process with exit code 0. a C++ exception, such as

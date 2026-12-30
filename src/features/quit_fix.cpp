@@ -3,7 +3,7 @@
 // quit_fix.cpp: the game no longer crashes as it quits when Mod Engine blocks its network access (part of clean exit)
 //
 // the game keeps its network session manager (DLNRD::SessionManager) in a static object and deletes it at exit; it
-// holds a repository (DLNRD::SessionManagerRepository) in memory the game frees as it shuts down. with its network up,
+// holds a repository (DLNRD::SteamSessionManagerRepository) in memory the game frees as it shuts down. with its network up,
 // the game deletes the session manager just after its window closes, before that memory is freed. when Mod Engine
 // blocks network access (its WSAStartup stub fails), the delete comes only after the memory has been released, and the
 // destructor's call through the repository's vtable reads freed memory: an access violation, and on Windows an error
