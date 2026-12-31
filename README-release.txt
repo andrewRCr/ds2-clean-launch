@@ -24,8 +24,8 @@ To check that it's working, start the game, then look in the Game folder for DS2
 
 Already have a winmm.dll, or an ASI loader? The included winmm.dll is Ultimate ASI Loader, which starts this
 mod. If another mod already gave you that loader, you only need one copy: keep the newer one (it has to be 10.1 or
-later). If your winmm.dll is something else, keep it and rename ours to dinput8.dll; on Linux, use the second
-launch option. That won't work alongside Mod Engine, which uses the same name.
+later). If your winmm.dll is something else, keep it and rename the included one to dinput8.dll, as long as you don't
+already have a dinput8.dll (Mod Engine comes with one). On Linux, use the second launch option.
 
 UPDATING FROM 1.0
 Extract the new zip over the old version, keeping your DS2_CleanLaunch.ini if you've changed it. Then delete
