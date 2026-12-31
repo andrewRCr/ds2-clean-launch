@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1 (2026-12-30)
+## 1.1 (2026-12-31)
 
 - Fixed: the mod now loads with Mod Engine 0.1.16, with 0.1.13, and without Mod Engine. 1.0 needed 0.1.16; with 0.1.13,
   which some overhauls include, or with no Mod Engine, it did nothing and left no log.
