@@ -41,7 +41,8 @@ you use Mod Engine, also set `blockNetworkAccess=0` in `modengine.ini`.
 If you use gameplay mods or an edited save, stay offline and leave Mod Engine's network block on. Going online with
 either can get your account penalized.
 
-I haven't tested it with Seamless Co-op.
+Seamless Co-op works alongside it, with offline start left on. That was tested on Windows up to opening a session, but not
+with a second player.
 
 ## Settings
 
