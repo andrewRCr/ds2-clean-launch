@@ -81,7 +81,7 @@ its default:
 ## Tested
 
 1.1 was tested with the Steam version on Windows and on SteamOS (Proton): with Mod Engine 0.1.16, with 0.1.13, and
-without Mod Engine.
+with no other mods.
 
 ## Build
 

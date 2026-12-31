@@ -73,7 +73,7 @@ COMPATIBILITY AND KNOWN ISSUES
 
 TESTED
 1.1 was tested with the Steam version on Windows and on SteamOS (Proton): with Mod Engine 0.1.16, with 0.1.13, and
-without Mod Engine.
+with no other mods.
 
 CREDITS AND LICENSE
 Loaded by Ultimate ASI Loader (ThirteenAG, MIT), included as winmm.dll. {name} is under the MIT license
