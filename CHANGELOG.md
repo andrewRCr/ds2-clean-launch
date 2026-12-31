@@ -8,8 +8,8 @@
   update, extract the zip into the game's folder (keep your `DS2_CleanLaunch.ini` if you changed it; it still works as
   it is), then delete the old `version.dll` from the `Game` folder. On Linux or Steam Deck, also change the launch
   options to `WINEDLLOVERRIDES="dinput8,winmm=n,b" %command%` (`winmm=n,b` without Mod Engine).
-- Changed: Mod Engine is no longer needed. If you turn `offline_start` off, keep its network block
-  (`blockNetworkAccess=1`) to stay offline.
+- Changed: Mod Engine is no longer needed. To play online, set `offline_start=0`; to stay offline with it off, keep Mod
+  Engine's network block (`blockNetworkAccess=1`) on.
 - Changed: the zip extracts straight into the game's folder, with no files to copy out of it.
 - Added: if 1.0's `version.dll` is still in the `Game` folder, the log says to delete it.
 

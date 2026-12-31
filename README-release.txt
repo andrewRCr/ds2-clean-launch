@@ -11,14 +11,21 @@ which can be switched off.
   another mod crashes as it closes (seen with DS2LightingEngine under Proton). A crash during play still shows as a
   crash.
 
-It replaces no game files and writes nothing to your save; remove it and the game behaves as before. For offline play
-only: with offline start on, the game never logs in to its server.
+It replaces no game files and writes nothing to your save; remove it and the game behaves as before. With offline
+start on, the default, the game never logs in to its server; to play online, set offline_start=0.
 
 REQUIREMENTS
 - Dark Souls II: Scholar of the First Sin on Steam (not the original Dark Souls II).
 - Windows, or Linux and Steam Deck through Proton.
-- Mod Engine isn't needed, but works alongside. If you turn offline_start off, keep Mod Engine's network block
-  (blockNetworkAccess=1 under [online] in modengine.ini) to stay offline.
+- Mod Engine isn't needed, but works alongside.
+
+PLAYING ONLINE OR OFFLINE
+- With offline_start on, the default, the game never logs in to its server.
+- To play online, set offline_start=0 in DS2_CleanLaunch.ini. If you use Mod Engine, its network block has to be off too
+  (blockNetworkAccess=0 under [online] in modengine.ini).
+- With mods that change gameplay, stay offline: leave offline_start on, or keep Mod Engine's network block on
+  (blockNetworkAccess=1).
+- This mod hasn't been tested with Seamless Co-op.
 
 INSTALL
 1. Extract the zip into the game's folder, the one that holds the Game folder (in Steam: right-click the game, Manage,
@@ -51,7 +58,7 @@ EXTRACT_TO_GAME_FOLDER.txt from the folder above it. Delete winmm.dll and its la
 still uses the loader.
 
 SETTINGS (DS2_CleanLaunch.ini, beside DS2_CleanLaunch.asi; read when the game starts)
-- offline_start=0 turns offline start off.
+- offline_start=0 turns offline start off, which playing online needs.
 - skip_logos=0 brings the intro logos back.
 - clean_exit=0 turns clean exit off.
 - log=0 writes no log. The log is rewritten at each launch.

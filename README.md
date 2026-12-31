@@ -12,16 +12,24 @@ fixes in one small DLL, each switchable in `DS2_CleanLaunch.ini`:
   if another mod crashes as it closes (seen with DS2LightingEngine under Proton). A crash during play still shows as a
   crash.
 
-It replaces no game files and writes nothing to your save; remove it and the game behaves as before. For offline play:
-with offline start on, the game never logs in to its server.
+It replaces no game files and writes nothing to your save; remove it and the game behaves as before. With offline start
+on, the default, the game never logs in to its server; to play online, set `offline_start=0`.
 
 ## Requirements
 
 - Dark Souls II: Scholar of the First Sin on Steam (not the original Dark Souls II).
 - Windows, or Linux and Steam Deck through Proton. The zip includes Ultimate ASI Loader as `winmm.dll`, which loads
   `DS2_CleanLaunch.asi` and any other ASI mods.
-- Mod Engine isn't needed, but works alongside. If you turn `offline_start` off, keep Mod Engine's network block
-  (`blockNetworkAccess=1` under `[online]` in `modengine.ini`) to stay offline.
+- Mod Engine isn't needed, but works alongside.
+
+## Playing online or offline
+
+- With `offline_start` on, the default, the game never logs in to its server.
+- To play online, set `offline_start=0` in `DS2_CleanLaunch.ini`. If you use Mod Engine, its network block has to be off
+  too (`blockNetworkAccess=0` under `[online]` in `modengine.ini`).
+- With mods that change gameplay, stay offline: leave `offline_start` on, or keep Mod Engine's network block on
+  (`blockNetworkAccess=1`).
+- This mod hasn't been tested with Seamless Co-op.
 
 ## Install and remove
 
@@ -56,7 +64,7 @@ its default:
 
 | Setting | Default | |
 | --- | --- | --- |
-| `offline_start` | 1 | 1 = the title screen skips the game server; 0 = the game's own behavior |
+| `offline_start` | 1 | 1 = the title screen skips the game server; 0 = the game's own behavior, needed to play online |
 | `skip_logos` | 1 | 1 = no intro logos; 0 = the game's own behavior |
 | `clean_exit` | 1 | 1 = quitting to the desktop ends cleanly; 0 = the game's own behavior |
 | `log` | 1 | 1 = write `DS2_CleanLaunch.log` beside the DLL, rewritten at each launch; 0 = no log |
