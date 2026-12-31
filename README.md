@@ -28,8 +28,8 @@ on, the default, the game never logs in to its server; to play online, set `offl
 - With `offline_start` on, the default, the game never logs in to its server.
 - To play online, set `offline_start=0` in `DS2_CleanLaunch.ini`. If you use Mod Engine, its network block has to be off
   too (`blockNetworkAccess=0` under `[online]` in `modengine.ini`).
-- With mods that change gameplay, stay offline: leave `offline_start` on, or keep Mod Engine's network block on
-  (`blockNetworkAccess=1`).
+- Stay offline with mods that change gameplay, or with a save edited outside the game: leave `offline_start` on and, if
+  you use Mod Engine, keep its network block on (`blockNetworkAccess=1`).
 - This mod hasn't been tested with Seamless Co-op.
 
 ## Install and remove
