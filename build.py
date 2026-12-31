@@ -23,6 +23,7 @@ SRC = os.path.join(HERE, 'src')
 CXXFLAGS = ['-std=c++20', '-fno-exceptions', '-fno-rtti', '-O2', '-Wall', '-Wextra', '-Wdocumentation', '-Werror',
             '-I', SRC]
 DLL_FLAGS = ['-shared', '-static', '-s', '-Wl,--no-insert-timestamp', '-Wl,--exclude-all-symbols']
+LIBS = ['-lgdi32']  # the black brush, for modkit's window.h
 DLL = 'DS2_CleanLaunch.asi'
 
 
@@ -46,7 +47,7 @@ def build(cxx, out):
     folder, name = os.path.split(cxx)
     windres = os.path.join(folder, name.replace('clang++', 'windres'))
     subprocess.run([windres, '-i', os.path.join(SRC, 'early.rc'), '-o', early], check=True)
-    subprocess.run([cxx, *CXXFLAGS, *DLL_FLAGS, '-o', dll, *cpp_files(SRC), early], check=True)
+    subprocess.run([cxx, *CXXFLAGS, *DLL_FLAGS, '-o', dll, *cpp_files(SRC), early, *LIBS], check=True)
     return dll
 
 

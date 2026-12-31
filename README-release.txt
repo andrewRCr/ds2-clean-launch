@@ -1,9 +1,10 @@
 {name} {version} for Dark Souls II: Scholar of the First Sin
 
-Starts the game straight to its title screen and closes it without a crash: three fixes in one small DLL, each of
+Starts the game straight to its title screen and closes it without a crash: four fixes in one small DLL, each of
 which can be switched off.
 
 - Intro skip: the three intro logos (Bandai Namco, FromSoftware, Havok) don't play.
+- No white flash: the game's window is black, not white, until the game draws its first picture.
 - Offline start: the title screen no longer tries the game server, so there is no connecting wait and no retry
   prompt, at launch or after quitting to the title.
 - Clean exit: quitting to the desktop ends cleanly instead of crashing and leaving an error box. It fixes the crash
@@ -60,6 +61,7 @@ still uses the loader.
 SETTINGS (DS2_CleanLaunch.ini, beside DS2_CleanLaunch.asi; read when the game starts)
 - offline_start=0 turns offline start off, which playing online needs.
 - skip_logos=0 brings the intro logos back.
+- no_white_flash=0 leaves the window white until the first picture.
 - clean_exit=0 turns clean exit off.
 - log=0 writes no log. The log is rewritten at each launch.
 

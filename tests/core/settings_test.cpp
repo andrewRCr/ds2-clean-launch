@@ -27,21 +27,23 @@ static Settings read(const char *text) {
 
 static void a_missing_file_gives_every_default() {
     Settings s = read_settings(L"C:\\no such folder\\DS2_CleanLaunch.ini");
-    CHECK(s.offline_start && s.skip_logos && s.clean_exit && s.log);
+    CHECK(s.offline_start && s.skip_logos && s.no_white_flash && s.clean_exit && s.log);
 }
 
 static void a_missing_line_gives_its_default() {
     Settings s = read("[main]\r\nskip_logos=0\r\n");
-    CHECK(s.offline_start && !s.skip_logos && s.clean_exit && s.log);
+    CHECK(s.offline_start && !s.skip_logos && s.no_white_flash && s.clean_exit && s.log);
 }
 
 static void each_setting_turns_off_alone() {
     Settings s = read("[main]\r\noffline_start=0\r\n");
-    CHECK(!s.offline_start && s.skip_logos && s.clean_exit && s.log);
+    CHECK(!s.offline_start && s.skip_logos && s.no_white_flash && s.clean_exit && s.log);
+    s = read("[main]\r\nno_white_flash=0\r\n");
+    CHECK(s.offline_start && s.skip_logos && !s.no_white_flash && s.clean_exit && s.log);
     s = read("[main]\r\nclean_exit=0\r\n");
-    CHECK(s.offline_start && s.skip_logos && !s.clean_exit && s.log);
+    CHECK(s.offline_start && s.skip_logos && s.no_white_flash && !s.clean_exit && s.log);
     s = read("[main]\r\nlog=0\r\n");
-    CHECK(s.offline_start && s.skip_logos && s.clean_exit && !s.log);
+    CHECK(s.offline_start && s.skip_logos && s.no_white_flash && s.clean_exit && !s.log);
 }
 
 static const modkit::test::Case CASES[] = {

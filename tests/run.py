@@ -26,7 +26,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(HERE)
 sys.path.insert(0, PROJECT)
-from build import CXXFLAGS, SRC, build   # noqa: E402  the release's build, so the DLL tested is built as it is
+from build import CXXFLAGS, LIBS, SRC, build   # noqa: E402  the release's build, so the DLL tested is built as it is
 
 
 def modkit_copy_ok():
@@ -121,7 +121,7 @@ def main():
         with open(path, encoding='utf-8') as f:
             compiled_in = set(re.findall(r'^#include "((?:core|features)/\w+\.cpp)"', f.read(), re.M))
         linked = [o for src, o in sources.items() if src not in compiled_in] if test != 'load_test' else []
-        subprocess.run([cxx, *CXXFLAGS, '-static', '-o', test_exe(test), path, *linked], check=True)
+        subprocess.run([cxx, *CXXFLAGS, '-static', '-o', test_exe(test), path, *linked, *LIBS], check=True)
 
     def run_test(test):
         given = ['--dll', windows_path(dll)] if test == 'load_test' else []

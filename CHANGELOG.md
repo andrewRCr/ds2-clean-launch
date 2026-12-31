@@ -11,6 +11,8 @@
 - Changed: Mod Engine is no longer needed. To play online, set `offline_start=0`; to stay offline with it off, keep Mod
   Engine's network block (`blockNetworkAccess=1`) on.
 - Changed: the zip extracts straight into the game's folder, with no files to copy out of it.
+- Added: no white flash. The game's window is black, not white, until the game draws its first picture
+  (`no_white_flash`).
 - Added: if 1.0's `version.dll` is still in the `Game` folder, the log says to delete it.
 
 ## 1.0 (2026-12-02)

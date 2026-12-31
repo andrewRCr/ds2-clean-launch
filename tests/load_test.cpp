@@ -80,14 +80,22 @@ static Result load(const Setup &setup) {
     return r;
 }
 
-// the child: load the DLL, check that it asks for early loading and exports nothing, then open its log for writing as
-// 1.0 does (rewriting it), and give the DLL's thread half a second to log
+// the child: load the DLL, check that it asks for early loading, exports nothing and leaves this program's windows
+// white, then open its log for writing as 1.0 does (rewriting it), and give the DLL's thread half a second to log
 static int host() {
     HMODULE m = LoadLibraryW(L".\\DS2_CleanLaunch.asi");
     if (!m) return 2;
     if (!FindResourceW(m, L"UAL_EARLY", (LPCWSTR)RT_RCDATA)) return 3;
     auto *nt = (const IMAGE_NT_HEADERS64 *)((const uint8_t *)m + *(const uint32_t *)((const uint8_t *)m + 0x3c));
     if (nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT].Size) return 4;
+    WNDCLASSEXW c = {}, got = {};
+    c.cbSize = got.cbSize = sizeof c;
+    c.lpfnWndProc = DefWindowProcW;
+    c.hInstance = GetModuleHandleW(nullptr);
+    c.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    c.lpszClassName = L"white";
+    if (!RegisterClassExW(&c) || !GetClassInfoExW(c.hInstance, c.lpszClassName, &got)) return 7;
+    if (got.hbrBackground != c.hbrBackground) return 8;
     HANDLE f = CreateFileW(L"DS2_CleanLaunch.log", GENERIC_WRITE, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
     if (f != INVALID_HANDLE_VALUE) return 5;  // the DLL doesn't hold its log: 1.0 could rewrite it
     const bool no_log = GetLastError() == ERROR_FILE_NOT_FOUND;
@@ -100,7 +108,7 @@ static void logs_its_settings_and_changes_nothing_in_another_program() {
     Result r = load({"settings"});
     CHECK(r.status == 0);
     CHECK(strstr(r.log, "DS2 Clean Launch 1.1, ") != nullptr);
-    CHECK(strstr(r.log, ": offline_start=1 skip_logos=1 clean_exit=1\n") != nullptr);
+    CHECK(strstr(r.log, ": offline_start=1 skip_logos=1 no_white_flash=1 clean_exit=1\n") != nullptr);
     CHECK(strstr(r.log, "none of the game's code found (timestamp ") != nullptr);
     CHECK(strstr(r.log, "; the title menu not found); nothing changed\n") != nullptr);
     CHECK(strstr(r.log, "version.dll") == nullptr);
@@ -109,7 +117,7 @@ static void logs_its_settings_and_changes_nothing_in_another_program() {
 static void reads_the_ini_beside_it() {
     Result r = load({"offlineoff", "[main]\r\noffline_start=0\r\n"});
     CHECK(r.status == 0);
-    CHECK(strstr(r.log, ": offline_start=0 skip_logos=1 clean_exit=1\n") != nullptr);
+    CHECK(strstr(r.log, ": offline_start=0 skip_logos=1 no_white_flash=1 clean_exit=1\n") != nullptr);
 }
 
 static void writes_no_log_with_log_0() {
