@@ -46,18 +46,18 @@ static void each_setting_turns_off_alone() {
     CHECK(s.offline_start && s.skip_logos && s.no_white_flash && s.clean_exit && !s.log);
 }
 
-static void the_title_prompt_is_skipped_only_when_asked() {
-    CHECK(!read_settings(L"C:\\no such folder\\DS2_CleanLaunch.ini").skip_title_prompt);
-    CHECK(!read("[main]\r\nskip_logos=1\r\n").skip_title_prompt);
-    Settings s = read("[main]\r\nskip_title_prompt=1\r\n");
-    CHECK(s.skip_title_prompt && s.offline_start && s.skip_logos && s.no_white_flash && s.clean_exit && s.log);
+static void the_title_prompt_is_skipped_unless_turned_off() {
+    CHECK(read_settings(L"C:\\no such folder\\DS2_CleanLaunch.ini").skip_title_prompt);
+    CHECK(read("[main]\r\nskip_logos=1\r\n").skip_title_prompt);
+    Settings s = read("[main]\r\nskip_title_prompt=0\r\n");
+    CHECK(!s.skip_title_prompt && s.offline_start && s.skip_logos && s.no_white_flash && s.clean_exit && s.log);
 }
 
 static const modkit::test::Case CASES[] = {
     CASE(a_missing_file_gives_every_default),
     CASE(a_missing_line_gives_its_default),
     CASE(each_setting_turns_off_alone),
-    CASE(the_title_prompt_is_skipped_only_when_asked),
+    CASE(the_title_prompt_is_skipped_unless_turned_off),
 };
 
 int main(int argc, char **argv) { return modkit::test::run(CASES, argc, argv); }

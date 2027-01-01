@@ -2,8 +2,8 @@
 
 ## 1.2 (2027-01-01)
 
-- New, and off by default: `skip_title_prompt=1` goes straight from the title screen to the menu, without waiting for a
-  button. If you keep your old settings file, add that line to it.
+- New: the title screen goes straight to the menu, without waiting for a button. To turn that off, set
+  `skip_title_prompt=0`. If you keep your old settings file, add that line to it.
 - Offline start now also blocks the game's own connections. Steam and other mods keep theirs.
 - Fixed: an intro logo could flash for a moment as the game started.
 

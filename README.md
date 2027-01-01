@@ -1,13 +1,13 @@
 # DS2 Clean Launch
 
-Takes Dark Souls II: Scholar of the First Sin straight to its title screen, and closes it without a crash.
+Takes Dark Souls II: Scholar of the First Sin straight to its title menu, and closes it without a crash.
 
 - **Skips the intro logos.**
+- **Goes straight from the title screen to the menu**, without waiting for a button.
 - **Removes the white flash** when the game's window opens.
 - **Starts offline and stays offline**, so there's no waiting on a connection and no retry prompt.
 - **Quits cleanly**, without the crash and error box that Mod Engine's network block can cause, or that another mod
   can (DS2LightingEngine on Linux, for one).
-- **Can go straight from the title screen to the menu**, without waiting for a button. This one is off by default.
 
 You can turn each of these on or off. No game files are replaced, and your save isn't touched.
 
@@ -49,7 +49,7 @@ session, but not with a second player.
 
 ## Settings
 
-Everything is on by default except `skip_title_prompt`. To change a setting, set it to 1 (on) or 0 (off) in
+Everything is on by default. To change a setting, set it to 1 (on) or 0 (off) in
 `DS2_CleanLaunch.ini` and restart the game.
 
 ## Compatibility
