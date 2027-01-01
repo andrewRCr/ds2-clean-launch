@@ -7,8 +7,9 @@ Takes Dark Souls II: Scholar of the First Sin straight to its title screen, and 
 - **Starts offline and stays offline**, so there's no waiting on a connection and no retry prompt.
 - **Quits cleanly**, without the crash and error box that Mod Engine's network block can cause, or that another mod
   can (DS2LightingEngine on Linux, for one).
+- **Can skip the title screen's button prompt** and go straight to the menu. This one is off by default.
 
-You can turn any of these off. No game files are replaced, and your save isn't touched.
+You can turn each of these on or off. No game files are replaced, and your save isn't touched.
 
 ## Install
 
@@ -21,7 +22,7 @@ Steam Deck through Proton. Mod Engine is optional.
    Engine, make that `WINEDLLOVERRIDES="dinput8,winmm=n,b" %command%`.
 
 To check that it's working, start the game, then look in the `Game` folder for `DS2_CleanLaunch.log`. It should say
-"applied" for each fix.
+"applied" for each setting that's on.
 
 **Already have a `winmm.dll`, or an ASI loader?** The included `winmm.dll` is Ultimate ASI Loader, which starts this
 mod. If another mod already gave you that loader, you only need one copy: keep the newer one (it has to be 10.1 or
@@ -48,7 +49,8 @@ session, but not with a second player.
 
 ## Settings
 
-Everything is on by default. To turn something off, set it to 0 in `DS2_CleanLaunch.ini` and restart the game.
+Everything is on by default except `skip_title_prompt`. To change a setting, set it to 1 (on) or 0 (off) in
+`DS2_CleanLaunch.ini` and restart the game.
 
 ## Compatibility
 

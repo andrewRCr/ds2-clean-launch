@@ -38,6 +38,11 @@ struct LogoCode {
     Place jump;  ///< the jump taken where there is no logo to show, one byte
 };
 
+/// where the title screen waits for a button
+struct PromptCode {
+    Place jump;  ///< the jump past what a press does, taken while there is none
+};
+
 /// where the game deletes its session manager at exit
 struct QuitCode {
     Place call;                       ///< the delete's call of the destructor
@@ -50,6 +55,7 @@ struct QuitCode {
 struct Code {
     OfflineCode offline;  ///< for offline start
     LogoCode logos;       ///< for the logo skip
+    PromptCode prompt;    ///< for the title prompt
     QuitCode quit;        ///< for the quit fix
 
     /// some of it was found: this is the game

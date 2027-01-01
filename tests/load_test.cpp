@@ -115,7 +115,7 @@ static void logs_its_settings_and_changes_nothing_in_another_program() {
     Result r = load({"settings"});
     CHECK(r.status == 0);
     CHECK(strstr(r.log, "DS2 Clean Launch 1.2, ") != nullptr);
-    CHECK(strstr(r.log, ": offline_start=1 skip_logos=1 no_white_flash=1 clean_exit=1\n") != nullptr);
+    CHECK(strstr(r.log, ": offline_start=1 skip_logos=1 no_white_flash=1 clean_exit=1 skip_title_prompt=0\n") != nullptr);
     CHECK(strstr(r.log, "none of the game's code found (timestamp ") != nullptr);
     CHECK(strstr(r.log, "; the title menu not found); nothing changed\n") != nullptr);
     CHECK(strstr(r.log, "version.dll") == nullptr);
@@ -124,7 +124,7 @@ static void logs_its_settings_and_changes_nothing_in_another_program() {
 static void reads_the_ini_beside_it() {
     Result r = load({"offlineoff", "[main]\r\noffline_start=0\r\n"});
     CHECK(r.status == 0);
-    CHECK(strstr(r.log, ": offline_start=0 skip_logos=1 no_white_flash=1 clean_exit=1\n") != nullptr);
+    CHECK(strstr(r.log, ": offline_start=0 skip_logos=1 no_white_flash=1 clean_exit=1 skip_title_prompt=0\n") != nullptr);
 }
 
 static void writes_no_log_with_log_0() {

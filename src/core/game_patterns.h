@@ -99,6 +99,27 @@ inline constexpr uint16_t kLogoNextMasked[] = {25, 59};
 inline constexpr Function kLogoNext = function("the logos' table", 116, 0x1fc545e4458c7c59ull, kLogoNextMasked);
 inline constexpr uint32_t kLogoNextDone = 0x4e;  ///< done, in the table
 
+// ---- the title prompt -----------------------------------------------------------------------------------------------
+
+/// in the update of the title's first sub-state (FeSubStateTitleMain; 0xfed90), at +0xd8: the test for a button, the
+/// jump past what a press does, and the first thing it does
+inline constexpr char kPromptAnchor[] = "48 8b cb e8 ?? ?? ?? ?? 84 c0 ?? ?? ?? ?? ?? ?? 48 8d 4b 18 e8";
+inline constexpr uint32_t kPromptAnchorAt = 0xd8;
+inline constexpr uint16_t kPromptMasked[] = {16,  60,  82,  99,  118, 140, 153, 180, 204, 220, 237,
+                                             245, 250, 268, 287, 308, 320, 330, 340, 379, 389, 412};
+inline constexpr Function kPrompt = function("the title's prompt", 433, 0xa314d71c16f32e83ull, kPromptMasked);
+inline constexpr uint32_t kPromptJump = 0xe2;  ///< the jump, in the update
+inline constexpr uint8_t kPromptJumpWas[] = {0x0f, 0x84, 0x8b, 0x00, 0x00, 0x00};  ///< je, past what a press does
+inline constexpr uint8_t kPromptJumpNow[] = {0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00};  ///< a no-op: always a press
+
+/// the test it makes first, that the title has come up (0xf37f0), and the one for a button (0xff420)
+inline constexpr uint32_t kPromptShownCall = 204;  ///< the first one's call, its displacement in the update
+inline constexpr uint16_t kShownMasked[] = {19};
+inline constexpr Function kShown = function("the title's ready test", 41, 0xa5e7ea1502b184eeull, kShownMasked);
+inline constexpr uint32_t kPromptPressedCall = 220;  ///< the second one's
+inline constexpr uint16_t kPressedMasked[] = {7, 16, 39};
+inline constexpr Function kPressed = function("the title's button test", 69, 0x4ac322595eef5cc3ull, kPressedMasked);
+
 // ---- the quit fix ---------------------------------------------------------------------------------------------------
 
 /// in the destructor of DLNRD::SessionManager (0xa5b2c0), which the game runs on its one session manager, a static

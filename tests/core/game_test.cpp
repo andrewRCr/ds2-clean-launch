@@ -14,6 +14,7 @@
 #include "features/offline_start.h"
 #include "features/quit_fix.h"
 #include "features/skip_logos.h"
+#include "features/skip_title_prompt.h"
 
 using namespace ds2;
 
@@ -58,6 +59,7 @@ static void code_that_isnt_there_is_said_to_be_missing() {
     CHECK(!strcmp(c.offline.jump.why, "the title menu not found"));
     CHECK(!strcmp(c.offline.target.why, "the title menu not found"));
     CHECK(!strcmp(c.logos.jump.why, "the logos' table not found"));
+    CHECK(!strcmp(c.prompt.jump.why, "the title's prompt not found"));
     CHECK(!strcmp(c.quit.call.why, "the session manager's destructor not found"));
 }
 
@@ -93,6 +95,7 @@ static void finds_every_place_in_the_real_game() {
     CHECK(c.offline.target.at == img + 0xf95a3);
     CHECK(c.offline.title_menu == 0x47);
     CHECK(c.logos.jump.at == img + 0xfd990);
+    CHECK(c.prompt.jump.at == img + 0xfee72);
     CHECK(c.quit.call.at == img + 0xa5b46f);
     CHECK(c.quit.destructor == (uintptr_t)img + 0xa5b2c0);
     CHECK(c.quit.repository_vtable == (uintptr_t)img + 0x11accc0);
@@ -107,7 +110,7 @@ static void finds_the_real_game_wherever_it_loads() {
     CHECK(relocate(img) > 0);
     game::Code c = game::find(img);
     CHECK(c.offline.jump.at == img + 0xf9077 && c.offline.target.at == img + 0xf95a3);
-    CHECK(c.logos.jump.at == img + 0xfd990);
+    CHECK(c.logos.jump.at == img + 0xfd990 && c.prompt.jump.at == img + 0xfee72);
     CHECK(c.quit.call.at == img + 0xa5b46f && c.quit.destructor == (uintptr_t)img + 0xa5b2c0);
     CHECK(c.quit.repository_vtable == (uintptr_t)img + 0x11accc0);
     VirtualFree(img, 0, MEM_RELEASE);
@@ -120,17 +123,22 @@ static void the_fixes_apply_to_the_real_game_once() {
     offline_start::Result r = offline_start::apply(c.offline);
     CHECK(r.no_login == Patch::applied && r.no_notice == Patch::applied);
     CHECK(skip_logos::apply(c.logos) == Patch::applied);
+    CHECK(skip_title_prompt::apply(c.prompt) == Patch::applied);
     CHECK(quit_fix::apply(c.quit) == Patch::applied);
     CHECK(!memcmp(img + 0xf9070, "\x80\xb8\x6e\x13\x00\x00\x00\x90\x90", 9));
     CHECK(!memcmp(img + 0xf95a0, "\xc7\x40\x08\x47\x00\x00\x00", 7));
     // past everything that shows a logo, to where the game sets done
     CHECK(!memcmp(img + 0xfd98d, "\x48\x85\xc9\xeb\x69", 5));
     CHECK(!memcmp(img + 0xfd992 + 0x69, "\xc7\x43\x20\x04\x00\x00\x00", 7));
+    // from the button test straight into what a press does, up to the sub-state's next result
+    CHECK(!memcmp(img + 0xfee70, "\x84\xc0\x66\x0f\x1f\x44\x00\x00\x48\x8d\x4b\x18", 12));
+    CHECK(!memcmp(img + 0xfeee8, "\xc7\x43\x10\x02\x00\x00\x00", 7));
     // a second copy of the mod finds the first's changes and leaves them, the delete's call aside
     c = game::find(img, EXE_BASE);
     r = offline_start::apply(c.offline);
     CHECK(r.no_login == Patch::already && r.no_notice == Patch::already);
     CHECK(skip_logos::apply(c.logos) == Patch::already);
+    CHECK(skip_title_prompt::apply(c.prompt) == Patch::already);
     CHECK(!c.quit.call.at && !strcmp(c.quit.call.why, "the session manager's delete already goes elsewhere"));
     VirtualFree(img, 0, MEM_RELEASE);
 }
@@ -141,27 +149,31 @@ static void a_changed_function_leaves_out_only_its_fix() {
     // a byte in each function, and which places still have to be found with it changed
     static const struct {
         uint32_t rva;
-        bool jump, target, logos, quit;
+        bool jump, target, logos, prompt, quit;
         const char *what;
     } changes[] = {
-        {0xf9045, false, true, true, true, "the login step"},
-        {0xf9524, false, false, true, true, "the login step's table"},
-        {0xf7ad7, false, false, true, true, "the offline notice"},
-        {0xf7ae0, false, false, true, true, "where the offline notice leads"},
-        {0xfd666, false, false, true, true, "the title menu"},
-        {0xfd982, true, true, false, true, "the logos' start"},
-        {0xfec5f, true, true, false, true, "the logos' update"},
-        {0xfe0aa, true, true, false, true, "the logos' table"},
-        {0xa5b2c5, true, true, true, false, "the session manager's destructor"},
-        {0xa5b474, true, true, true, false, "the session manager's delete"},
-        {0xa6ea65, true, true, true, false, "the repository's constructor"},
-        {0xa6eb15, true, true, true, false, "the repository's destructor"},
+        {0xf9045, false, true, true, true, true, "the login step"},
+        {0xf9524, false, false, true, true, true, "the login step's table"},
+        {0xf7ad7, false, false, true, true, true, "the offline notice"},
+        {0xf7ae0, false, false, true, true, true, "where the offline notice leads"},
+        {0xfd666, false, false, true, true, true, "the title menu"},
+        {0xfd982, true, true, false, true, true, "the logos' start"},
+        {0xfec5f, true, true, false, true, true, "the logos' update"},
+        {0xfe0aa, true, true, false, true, true, "the logos' table"},
+        {0xfed95, true, true, true, false, true, "the title's prompt"},
+        {0xf37f5, true, true, true, false, true, "the title's ready test"},
+        {0xff43a, true, true, true, false, true, "the title's button test"},
+        {0xa5b2c5, true, true, true, true, false, "the session manager's destructor"},
+        {0xa5b474, true, true, true, true, false, "the session manager's delete"},
+        {0xa6ea65, true, true, true, true, false, "the repository's constructor"},
+        {0xa6eb15, true, true, true, true, false, "the repository's destructor"},
     };
     for (const auto &ch : changes) {
         img[ch.rva] ^= 0xff;
         game::Code c = game::find(img, EXE_BASE);
         modkit::test::check(!!c.offline.jump.at == ch.jump && !!c.offline.target.at == ch.target &&
-                                !!c.logos.jump.at == ch.logos && !!c.quit.call.at == ch.quit,
+                                !!c.logos.jump.at == ch.logos && !!c.prompt.jump.at == ch.prompt &&
+                                !!c.quit.call.at == ch.quit,
                             ch.what);
         img[ch.rva] ^= 0xff;
     }

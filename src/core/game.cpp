@@ -23,6 +23,7 @@ enum Anchor {
     LOGO_START,
     LOGO_UPDATE,
     LOGO_NEXT,
+    PROMPT,
     MANAGER_DTOR,
     REPOSITORY_CTOR,
     REPOSITORY_DTOR,
@@ -41,6 +42,7 @@ constexpr struct {
     {pat::kLogoStartAnchor, pat::kLogoStartAnchorAt},
     {pat::kLogoUpdateAnchor, 0},
     {pat::kLogoNextAnchor, pat::kLogoNextAnchorAt},
+    {pat::kPromptAnchor, pat::kPromptAnchorAt},
     {pat::kManagerDtorAnchor, pat::kManagerDtorAnchorAt},
     {pat::kRepositoryCtorAnchor, pat::kRepositoryCtorAnchorAt},
     {pat::kRepositoryDtorAnchor, pat::kRepositoryDtorAnchorAt},
@@ -151,6 +153,15 @@ struct Search {
         place->at = start + pat::kLogoJump;
     }
 
+    void prompt(PromptCode *out) const {
+        Place *place = &out->jump;
+        const Change jump = {pat::kPromptJump, sizeof pat::kPromptJumpWas, pat::kPromptJumpWas, pat::kPromptJumpNow};
+        uint8_t *update = function(PROMPT, pat::kPrompt, place, &jump);
+        if (update && is(rel32_at(update + pat::kPromptShownCall), pat::kShown, place) &&
+            is(rel32_at(update + pat::kPromptPressedCall), pat::kPressed, place))
+            place->at = update + pat::kPromptJump;
+    }
+
     void quit(QuitCode *out) const {
         Place *place = &out->call;
         uint8_t *dtor = function(MANAGER_DTOR, pat::kManagerDtor, place);
@@ -199,7 +210,8 @@ Code find(uint8_t *base, uint64_t loaded_at) {
     uint32_t text = 0, rdata = 0;
     if (!modkit::scan::section(base, ".text", &text, &s.text_size) ||
         !modkit::scan::section(base, ".rdata", &rdata, &s.rdata_size)) {
-        Place *const places[] = {&out.offline.jump, &out.offline.target, &out.logos.jump, &out.quit.call};
+        Place *const places[] = {&out.offline.jump, &out.offline.target, &out.logos.jump, &out.prompt.jump,
+                                 &out.quit.call};
         for (Place *p : places) Search::fail(p, "no code to search");
         return out;
     }
@@ -209,6 +221,7 @@ Code find(uint8_t *base, uint64_t loaded_at) {
     modkit::scan::find(s.text, s.text_size, patterns, ANCHORS, s.found);
     s.offline(&out.offline);
     s.logos(&out.logos);
+    s.prompt(&out.prompt);
     s.quit(&out.quit);
     return out;
 }
