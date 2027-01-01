@@ -138,18 +138,17 @@ struct Search {
     }
 
     void logos(LogoCode *out) const {
-        Place *place = &out->result;
+        Place *place = &out->jump;
         const uint8_t *table = function(LOGO_NEXT, pat::kLogoNext, place);
         if (!table || !function(LOGO_UPDATE, pat::kLogoUpdate, place)) return;
-        out->done = table[pat::kLogoNextDone];
-        const Change result = {pat::kLogoResult, 1, &pat::kLogoFadingIn, &out->done};
-        uint8_t *start = function(LOGO_START, pat::kLogoStart, place, &result);
+        const Change jump = {pat::kLogoJump, sizeof pat::kLogoJumpWas, pat::kLogoJumpWas, pat::kLogoJumpNow};
+        uint8_t *start = function(LOGO_START, pat::kLogoStart, place, &jump);
         if (!start) return;
-        if (start[pat::kLogoNoneDone] != out->done) {
+        if (start[pat::kLogoNoneDone] != table[pat::kLogoNextDone]) {
             fail(place, "the logos' end differs in two places");
             return;
         }
-        place->at = start + pat::kLogoResult;
+        place->at = start + pat::kLogoJump;
     }
 
     void quit(QuitCode *out) const {
@@ -200,7 +199,7 @@ Code find(uint8_t *base, uint64_t loaded_at) {
     uint32_t text = 0, rdata = 0;
     if (!modkit::scan::section(base, ".text", &text, &s.text_size) ||
         !modkit::scan::section(base, ".rdata", &rdata, &s.rdata_size)) {
-        Place *const places[] = {&out.offline.jump, &out.offline.target, &out.logos.result, &out.quit.call};
+        Place *const places[] = {&out.offline.jump, &out.offline.target, &out.logos.jump, &out.quit.call};
         for (Place *p : places) Search::fail(p, "no code to search");
         return out;
     }

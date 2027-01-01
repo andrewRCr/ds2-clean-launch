@@ -80,9 +80,10 @@ inline constexpr char kLogoStartAnchor[] = "45 33 c0 0f 57 db 41 8d 50 66 e8 ?? 
 inline constexpr uint32_t kLogoStartAnchorAt = 0x5f;
 inline constexpr uint16_t kLogoStartMasked[] = {19, 26, 60, 67, 106};
 inline constexpr Function kLogoStart = function("the logos' start", 136, 0x2bb91ef315d4dc93ull, kLogoStartMasked);
-inline constexpr uint32_t kLogoResult = 0x71;    ///< the result it sets as the fade-in starts
-inline constexpr uint8_t kLogoFadingIn = 0x01;   ///< that result
-inline constexpr uint32_t kLogoNoneDone = 0x7e;  ///< the result it sets when there is no logo to show: done
+inline constexpr uint32_t kLogoJump = 0x10;           ///< the jump it takes when there is no logo to show
+inline constexpr uint8_t kLogoJumpWas[] = {0x74};     ///< je, to the result it sets then
+inline constexpr uint8_t kLogoJumpNow[] = {0xeb};     ///< jmp: there is never one to show
+inline constexpr uint32_t kLogoNoneDone = 0x7e;       ///< that result: done
 
 /// the logo's update (0xfebf0), at its start: it moves fading in to shown, fading out and done, and leaves done alone
 inline constexpr char kLogoUpdateAnchor[] =

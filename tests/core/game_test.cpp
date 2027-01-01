@@ -57,7 +57,7 @@ static void code_that_isnt_there_is_said_to_be_missing() {
     CHECK(!c.any());
     CHECK(!strcmp(c.offline.jump.why, "the title menu not found"));
     CHECK(!strcmp(c.offline.target.why, "the title menu not found"));
-    CHECK(!strcmp(c.logos.result.why, "the logos' table not found"));
+    CHECK(!strcmp(c.logos.jump.why, "the logos' table not found"));
     CHECK(!strcmp(c.quit.call.why, "the session manager's destructor not found"));
 }
 
@@ -65,19 +65,19 @@ static void code_found_twice_is_refused() {
     MadeUp m;
     m.put(0x1100, pat::kLogoNextAnchor);
     m.put(0x1400, pat::kLogoNextAnchor);
-    CHECK(!strcmp(game::find(m.base).logos.result.why, "the logos' table found 2 times"));
+    CHECK(!strcmp(game::find(m.base).logos.jump.why, "the logos' table found 2 times"));
 }
 
 static void a_function_that_differs_is_refused() {
     MadeUp m;
     m.put(0x1100, pat::kLogoNextAnchor);
-    CHECK(!strcmp(game::find(m.base).logos.result.why, "the logos' table has changed"));
+    CHECK(!strcmp(game::find(m.base).logos.jump.why, "the logos' table has changed"));
 }
 
 static void a_function_running_out_of_the_code_is_refused() {
     MadeUp m;
     m.put(0x2fe0, pat::kLogoNextAnchor);  // the anchor fits before the end, its function doesn't
-    CHECK(!strcmp(game::find(m.base).logos.result.why, "the logos' table runs out of the code"));
+    CHECK(!strcmp(game::find(m.base).logos.jump.why, "the logos' table runs out of the code"));
     m.put(0x1010, pat::kManagerDtorAnchor);  // closer to the start than the anchor sits in its function
     CHECK(!strcmp(game::find(m.base).quit.call.why, "the session manager's destructor runs out of the code"));
 }
@@ -92,8 +92,7 @@ static void finds_every_place_in_the_real_game() {
     CHECK(c.offline.jump.at == img + 0xf9077);
     CHECK(c.offline.target.at == img + 0xf95a3);
     CHECK(c.offline.title_menu == 0x47);
-    CHECK(c.logos.result.at == img + 0xfd9f1);
-    CHECK(c.logos.done == 0x04);
+    CHECK(c.logos.jump.at == img + 0xfd990);
     CHECK(c.quit.call.at == img + 0xa5b46f);
     CHECK(c.quit.destructor == (uintptr_t)img + 0xa5b2c0);
     CHECK(c.quit.repository_vtable == (uintptr_t)img + 0x11accc0);
@@ -108,7 +107,7 @@ static void finds_the_real_game_wherever_it_loads() {
     CHECK(relocate(img) > 0);
     game::Code c = game::find(img);
     CHECK(c.offline.jump.at == img + 0xf9077 && c.offline.target.at == img + 0xf95a3);
-    CHECK(c.logos.result.at == img + 0xfd9f1);
+    CHECK(c.logos.jump.at == img + 0xfd990);
     CHECK(c.quit.call.at == img + 0xa5b46f && c.quit.destructor == (uintptr_t)img + 0xa5b2c0);
     CHECK(c.quit.repository_vtable == (uintptr_t)img + 0x11accc0);
     VirtualFree(img, 0, MEM_RELEASE);
@@ -124,7 +123,9 @@ static void the_fixes_apply_to_the_real_game_once() {
     CHECK(quit_fix::apply(c.quit) == Patch::applied);
     CHECK(!memcmp(img + 0xf9070, "\x80\xb8\x6e\x13\x00\x00\x00\x90\x90", 9));
     CHECK(!memcmp(img + 0xf95a0, "\xc7\x40\x08\x47\x00\x00\x00", 7));
-    CHECK(!memcmp(img + 0xfd9ee, "\xc7\x43\x20\x04\x00\x00\x00", 7));
+    // past everything that shows a logo, to where the game sets done
+    CHECK(!memcmp(img + 0xfd98d, "\x48\x85\xc9\xeb\x69", 5));
+    CHECK(!memcmp(img + 0xfd992 + 0x69, "\xc7\x43\x20\x04\x00\x00\x00", 7));
     // a second copy of the mod finds the first's changes and leaves them, the delete's call aside
     c = game::find(img, EXE_BASE);
     r = offline_start::apply(c.offline);
@@ -160,7 +161,7 @@ static void a_changed_function_leaves_out_only_its_fix() {
         img[ch.rva] ^= 0xff;
         game::Code c = game::find(img, EXE_BASE);
         modkit::test::check(!!c.offline.jump.at == ch.jump && !!c.offline.target.at == ch.target &&
-                                !!c.logos.result.at == ch.logos && !!c.quit.call.at == ch.quit,
+                                !!c.logos.jump.at == ch.logos && !!c.quit.call.at == ch.quit,
                             ch.what);
         img[ch.rva] ^= 0xff;
     }
@@ -197,7 +198,7 @@ static void a_different_call_target_doesnt_matter() {
     img[0xf9536] ^= 0x10;  // the allocator's call in the login step's table
     img[0xfd994] ^= 0x10;  // a call in the logos' start
     game::Code c = game::find(img, EXE_BASE);
-    CHECK(c.offline.jump.at && c.offline.target.at && c.logos.result.at);
+    CHECK(c.offline.jump.at && c.offline.target.at && c.logos.jump.at);
     VirtualFree(img, 0, MEM_RELEASE);
 }
 

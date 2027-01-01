@@ -35,8 +35,7 @@ struct OfflineCode {
 
 /// where a logo starts
 struct LogoCode {
-    Place result;      ///< the result set as a logo starts to fade in, one byte
-    uint8_t done = 0;  ///< the result that ends a logo
+    Place jump;  ///< the jump taken where there is no logo to show, one byte
 };
 
 /// where the game deletes its session manager at exit
@@ -54,7 +53,7 @@ struct Code {
     QuitCode quit;        ///< for the quit fix
 
     /// some of it was found: this is the game
-    bool any() const { return offline.jump.at || logos.result.at || quit.call.at; }
+    bool any() const { return offline.jump.at || logos.jump.at || quit.call.at; }
 };
 
 /// find the code in the image at base. a game another copy of these fixes has already changed is found the same.

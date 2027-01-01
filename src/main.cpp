@@ -62,7 +62,8 @@ void open_log() {
 void log_network() {
     const modkit::network::Refused r = modkit::network::refused(GetModuleHandleW(nullptr));
     if (!g_open && r.calls && r.refused == r.calls)
-        modkit::log::line(1, "network block: applied (the game's own connections, %d of %d refused)", r.refused, r.calls);
+        modkit::log::line(1, "network block: applied (the game's own connections, %d of %d refused)", r.refused,
+                          r.calls);
     else
         modkit::log::line(1, "network block: not applied (%s; %d of %d refused): the game may still reach the network",
                           g_open ? g_open : "changed by another mod", r.refused, r.calls);
@@ -91,7 +92,7 @@ DWORD WINAPI worker(LPVOID) {
                            PatchText(g_offline.no_notice, g_code.offline.target.why).text);
     if (g_settings.offline_start) log_network();
     if (!g_settings.skip_logos) modkit::log::line(1, "skip logos: off");
-    else modkit::log::line(1, "skip logos: %s", PatchText(g_logos, g_code.logos.result.why).text);
+    else modkit::log::line(1, "skip logos: %s", PatchText(g_logos, g_code.logos.jump.why).text);
     if (!g_settings.no_white_flash) modkit::log::line(1, "no white flash: off");
     else modkit::log::line(1, "no white flash: %s",
                            g_black ? "applied" : "not applied (the call behind the game's window can't be changed)");
