@@ -24,7 +24,6 @@ enum Anchor {
     LOGO_UPDATE,
     LOGO_NEXT,
     PROMPT,
-    TITLE,
     MANAGER_DTOR,
     REPOSITORY_CTOR,
     REPOSITORY_DTOR,
@@ -44,7 +43,6 @@ constexpr struct {
     {pat::kLogoUpdateAnchor, 0},
     {pat::kLogoNextAnchor, pat::kLogoNextAnchorAt},
     {pat::kPromptAnchor, pat::kPromptAnchorAt},
-    {pat::kTitleAnchor, pat::kTitleAnchorAt},
     {pat::kManagerDtorAnchor, pat::kManagerDtorAnchorAt},
     {pat::kRepositoryCtorAnchor, pat::kRepositoryCtorAnchorAt},
     {pat::kRepositoryDtorAnchor, pat::kRepositoryDtorAnchorAt},
@@ -169,17 +167,8 @@ struct Search {
         if (!shown || !is(shown, pat::kShown, place, &wait) ||
             !is(rel32_at(update + pat::kPromptPressedCall), pat::kPressed, place))
             return;
-        uint8_t *pressed = rel32_at(update + pat::kPromptPressCall);
-        const Change text = {pat::kTitleText, sizeof pat::kTitleTextWas, pat::kTitleTextWas, pat::kTitleTextNow};
-        uint8_t *start = is(pressed, pat::kPress, place) ? function(TITLE, pat::kTitle, place, &text) : nullptr;
-        if (!start || !is(rel32_at(start + pat::kTitleHideCall), pat::kHide, place)) return;
-        if (rel32_at(start + pat::kTitleFindCall) != rel32_at(pressed + pat::kPressFindCall)) {
-            fail(place, "the prompt's text differs in two places");
-            return;
-        }
         out->shown = shown + pat::kShownJump;
         out->sound = update + pat::kPromptSound;
-        out->text = start + pat::kTitleText;
         place->at = update + pat::kPromptJump;
     }
 

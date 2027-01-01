@@ -96,7 +96,7 @@ static void finds_every_place_in_the_real_game() {
     CHECK(c.offline.title_menu == 0x47);
     CHECK(c.logos.jump.at == img + 0xfd990);
     CHECK(c.prompt.jump.at == img + 0xfee72 && c.prompt.shown == img + 0xf3809);
-    CHECK(c.prompt.sound == img + 0xfeec8 && c.prompt.text == img + 0xf3f64);
+    CHECK(c.prompt.sound == img + 0xfeec8);
     CHECK(c.quit.call.at == img + 0xa5b46f);
     CHECK(c.quit.destructor == (uintptr_t)img + 0xa5b2c0);
     CHECK(c.quit.repository_vtable == (uintptr_t)img + 0x11accc0);
@@ -136,7 +136,6 @@ static void the_fixes_apply_to_the_real_game_once() {
     CHECK(!memcmp(img + 0xfeec8, "\xeb\x0a", 2));
     CHECK(!memcmp(img + 0xfeeca + 0x0a, "\x48\x8d\x4c\x24\x20\xe8", 6));
     CHECK(!memcmp(img + 0xf3807, "\x84\xc0\x90\x90\xb0\x01", 6));
-    CHECK(!memcmp(img + 0xf3f5c, "\x48\x8d\x8c\x24\x98\x00\x00\x00\xb2\x01\xe8", 11));
     // a second copy of the mod finds the first's changes and leaves them, the delete's call aside
     c = game::find(img, EXE_BASE);
     r = offline_start::apply(c.offline);
@@ -168,11 +167,6 @@ static void a_changed_function_leaves_out_only_its_fix() {
         {0xf37f5, true, true, true, false, true, "the title's ready test"},
         {0xff43a, true, true, true, false, true, "the title's button test"},
         {0xfeec8, true, true, true, false, true, "what takes hold of the button's sound"},
-        {0xf3e30, true, true, true, false, true, "the title's start"},
-        {0xf3f65, true, true, true, false, true, "where it shows the prompt"},
-        {0xf3f43, true, true, true, false, true, "what it finds the prompt with"},
-        {0xf3d28, true, true, true, false, true, "the title's press"},
-        {0x1e289, true, true, true, false, true, "the screen's hiding of an item"},
         {0xa5b2c5, true, true, true, true, false, "the session manager's destructor"},
         {0xa5b474, true, true, true, true, false, "the session manager's delete"},
         {0xa6ea65, true, true, true, true, false, "the repository's constructor"},

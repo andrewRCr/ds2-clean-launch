@@ -119,26 +119,6 @@ inline constexpr uint8_t kPromptJumpNow[] = {0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00}
 inline constexpr uint32_t kPromptSound = 0x138;
 inline constexpr uint8_t kPromptSoundWas[] = {0x48, 0x8d};  ///< lea rcx, [rbx + 0x38], the first of three instructions
 inline constexpr uint8_t kPromptSoundNow[] = {0xeb, 0x0a};  ///< jmp, past the three
-inline constexpr uint32_t kPromptPressCall = 245;  ///< the call of 0xf3d00, its displacement in the update
-
-/// in what brings the title up (0xf3e30), at +0x101: the number of the prompt's text, and the search for it
-inline constexpr char kTitleAnchor[] = "c7 01 e1 c3 f5 05 48 8d 94 24 20 01 00 00 48 8b cf e8";
-inline constexpr uint32_t kTitleAnchorAt = 0x101;
-/// it, up to where it has shown that text
-inline constexpr uint16_t kTitleMasked[] = {21, 37, 50, 79, 136, 208, 275, 296, 311};
-inline constexpr Function kTitle = function("the title's start", 315, 0x0ae297df66cca00bull, kTitleMasked);
-inline constexpr uint32_t kTitleText = 0x134;  ///< where it says to show the text: "hide it", no
-inline constexpr uint8_t kTitleTextWas[] = {0x33, 0xd2};  ///< xor edx, edx
-inline constexpr uint8_t kTitleTextNow[] = {0xb2, 0x01};  ///< mov dl, 1: yes
-inline constexpr uint32_t kTitleFindCall = 275;  ///< the call that finds what the text is in, its displacement
-inline constexpr uint32_t kTitleHideCall = 311;  ///< the call that shows or hides it, its displacement
-
-/// what shows a press and starts the menu's music (0xf3d00). it finds the same text by the same number
-inline constexpr uint16_t kPressMasked[] = {14, 90, 111, 145, 170, 189, 229, 253, 269, 276, 286};
-inline constexpr Function kPress = function("the title's press", 291, 0x0d843e008b1a7546ull, kPressMasked);
-inline constexpr uint32_t kPressFindCall = 90;  ///< its call that finds what the text is in, its displacement
-/// hiding an item of the screen, or showing it (0x1e270)
-inline constexpr Function kHide = {"the screen's hiding of an item", 51, 0x5ad70b21ce9ef12eull, nullptr, 0};
 
 /// the test it makes first, that the title has come up (0xf37f0), and the one for a button (0xff420)
 inline constexpr uint32_t kPromptShownCall = 204;  ///< the first one's call, its displacement in the update

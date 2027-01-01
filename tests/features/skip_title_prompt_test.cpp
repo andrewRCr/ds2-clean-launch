@@ -12,13 +12,13 @@
 
 using namespace ds2;
 
-// the four places on a page of made-up code: the jump taken while no button was pressed, the one taken while the title
-// fades in, where a press takes hold of the button's sound, and the call that shows the text
+// the three places on a page of made-up code: the jump taken while no button was pressed, the one taken while the title
+// fades in, and where a press takes hold of the button's sound
 struct Bytes {
-    const char *jump, *shown, *sound, *text;
+    const char *jump, *shown, *sound;
 };
-static constexpr Bytes GAME = {"\x0f\x84\x8b\x00\x00\x00", "\x74\x07", "\x48\x8d", "\x33\xd2"};
-static constexpr Bytes CHANGED = {"\x66\x0f\x1f\x44\x00\x00", "\x90\x90", "\xeb\x0a", "\xb2\x01"};
+static constexpr Bytes GAME = {"\x0f\x84\x8b\x00\x00\x00", "\x74\x07", "\x48\x8d"};
+static constexpr Bytes CHANGED = {"\x66\x0f\x1f\x44\x00\x00", "\x90\x90", "\xeb\x0a"};
 
 struct Title {
     CodePage page;
@@ -27,12 +27,10 @@ struct Title {
         code.jump.at = page.put(0x12, b.jump, 6);
         code.shown = page.put(0x209, b.shown, 2);
         code.sound = page.put(0x68, b.sound, 2);
-        code.text = page.put(0x104, b.text, 2);
         page.protect();
     }
     bool holds(const Bytes &b) const {
-        return !memcmp(code.jump.at, b.jump, 6) && !memcmp(code.shown, b.shown, 2) &&
-               !memcmp(code.sound, b.sound, 2) && !memcmp(code.text, b.text, 2);
+        return !memcmp(code.jump.at, b.jump, 6) && !memcmp(code.shown, b.shown, 2) && !memcmp(code.sound, b.sound, 2);
     }
 };
 
@@ -43,9 +41,9 @@ static void makes_every_change() {
 }
 
 static void changes_nothing_where_one_place_isnt_as_expected() {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
         Bytes b = GAME;
-        (i == 0 ? b.jump : i == 1 ? b.shown : i == 2 ? b.sound : b.text) = "\x0f\x85\x8b\x00\x00\x00";
+        (i == 0 ? b.jump : i == 1 ? b.shown : b.sound) = "\x0f\x85\x8b\x00\x00\x00";
         Title title(b);
         CHECK(skip_title_prompt::apply(title.code) == Patch::differs);
         CHECK(title.holds(b));
@@ -65,11 +63,10 @@ static void changes_nothing_where_the_prompt_wasnt_found() {
 // ---- the real game --------------------------------------------------------------------------------------------------
 
 // what the game's own code meets when it runs here: an object with a table of functions, the title, and what it plays
-static int g_label, g_music, g_button, g_shown;
+static int g_label, g_music, g_button;
 static void nothing(void *) {}
 static int label(void *) { return g_label; }
-static void *itself(void *item) { return item; }
-static void show(void *, bool shown) { g_shown = shown; }
+static bool a_press(void *) { return true; }
 static bool no_press(void *) { return false; }
 static void music(void *) { g_music++; }
 // a sound that has started: its number, 8 bytes into what the caller has for it
@@ -99,8 +96,7 @@ struct RealTitle {
         uint8_t rest[0x60];
     } state = {};
     explicit RealTitle(uint8_t *img) : img(img) {
-        table[0] = (const void *)itself, table[4] = (const void *)nothing;
-        table[10] = (const void *)label, table[25] = (const void *)show;
+        table[4] = (const void *)nothing, table[10] = (const void *)label;
         shown[6] = item, node[5] = shown;
         title[0] = table, title[1] = node;
         menus[16] = title, sounds[16] = system, system[8] = 1;
@@ -173,22 +169,8 @@ static void the_games_own_title_waits_without_the_changes() {
     CHECK(title.frame() == 1);
     g_label = 0x67;  // faded in
     CHECK(title.frame() == 1 && !g_music);
-    stand_in(img + 0xff420, (const void *)itself);  // a button
+    stand_in(img + 0xff420, (const void *)a_press);
     CHECK(title.frame() == 2 && g_music == 1 && g_button == 1 && title.held() == 77);
-    VirtualFree(img, 0, MEM_RELEASE);
-}
-
-static void the_games_own_call_hides_what_it_is_told_to() {
-    uint8_t *img = real_game();
-    if (!img) return;
-    relocate(img);
-    RealTitle title(img);
-    void *at = title.item;
-    auto *hide = (void (*)(void *, uint8_t))(img + 0x1e270);
-    hide(&at, 0);
-    CHECK(g_shown == 1);
-    hide(&at, 1);
-    CHECK(g_shown == 0);
     VirtualFree(img, 0, MEM_RELEASE);
 }
 
@@ -201,7 +183,6 @@ static const modkit::test::Case CASES[] = {
     CASE(the_games_own_title_goes_on_without_sound),
     CASE(the_games_own_title_waits_while_there_is_none),
     CASE(the_games_own_title_waits_without_the_changes),
-    CASE(the_games_own_call_hides_what_it_is_told_to),
 };
 
 int main(int argc, char **argv) { return modkit::test::run(CASES, argc, argv); }
