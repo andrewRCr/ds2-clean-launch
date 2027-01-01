@@ -9,8 +9,8 @@
 //
 // three changes: the fade-in isn't waited for; the jump is gone, so the first frame acts as if a button had been pressed;
 // and the sub-state doesn't take hold of the button's sound, so it neither waits for its end nor cuts it off. the prompt's
-// text shows as it does after any press, until the menu takes its place. the same sub-state runs again after quitting to
-// the title. nothing is saved: without the DLL the game behaves as before.
+// text can show for a moment, until the menu takes its place. the same sub-state runs again after quitting to the title.
+// nothing is saved: without the DLL the game behaves as before.
 
 #include "features/skip_title_prompt.h"
 

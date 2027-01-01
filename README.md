@@ -49,8 +49,8 @@ session, but not with a second player.
 
 ## Settings
 
-Everything is on by default. To change a setting, set it to 1 (on) or 0 (off) in
-`DS2_CleanLaunch.ini` and restart the game.
+Everything is on by default. To change a setting, set it to 1 (on) or 0 (off) in `DS2_CleanLaunch.ini` and restart
+the game.
 
 ## Compatibility
 

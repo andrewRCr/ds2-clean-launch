@@ -45,8 +45,8 @@ Seamless Co-op works alongside it, with offline start left on. That was tested w
 session, but not with a second player.
 
 SETTINGS
-Everything is on by default. To change a setting, set it to 1 (on) or 0 (off) in
-DS2_CleanLaunch.ini and restart the game.
+Everything is on by default. To change a setting, set it to 1 (on) or 0 (off) in DS2_CleanLaunch.ini and restart
+the game.
 
 COMPATIBILITY
 It should get along with nearly any other mod, including those loaded by Mod Engine and dxgi.dll renderers. If
