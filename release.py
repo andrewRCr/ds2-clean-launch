@@ -30,7 +30,7 @@ from build import build   # noqa: E402  the tests' build, so the release is the 
 
 NAME = 'DS2 Clean Launch'
 BASE = 'DS2_CleanLaunch'
-DLL_SHA = '5d4943b98ba6897ff0e6b3916ed0dae80bf2892c3aebe385e0bbead44fa9c097'  # 1.2
+DLL_SHA = 'f9cac9993e518a13295778ebbd9e93a696d2d033d012d9de26eea38fa55c66b9'  # 1.2
 # Ultimate ASI Loader, bundled as winmm.dll: its release asset, the DLL in it, and its license (its repository's
 # `license` at the release's tag), the text THIRD-PARTY.md's third notice must hold
 LOADER_URL = ('https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/download/v10.1.2/'
