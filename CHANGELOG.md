@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2 (2026-12-31)
+
+- Offline start now also blocks the game's own connections, so the game can't reach its server at all. Steam and other
+  mods keep theirs.
+- Fixed: an intro logo could flash for a moment as the game started.
+
 ## 1.1 (2026-12-31)
 
 - Mod Engine is now optional, and 0.1.13, which some overhauls include, works too. 1.0 only worked with 0.1.16;

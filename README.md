@@ -4,7 +4,7 @@ Takes Dark Souls II: Scholar of the First Sin straight to its title screen, and 
 
 - **Skips the intro logos.**
 - **Removes the white flash** when the game's window opens.
-- **Starts offline**, so there's no waiting on a connection and no retry prompt.
+- **Starts offline and stays offline**, so there's no waiting on a connection and no retry prompt.
 - **Quits cleanly**, without the crash and error box that Mod Engine's network block can cause, or that another mod
   can (DS2LightingEngine on Linux, for one).
 
@@ -35,14 +35,15 @@ Extract the new zip over the old version, keeping your `DS2_CleanLaunch.ini` if 
 
 ## Playing online
 
-By default, the game never logs in to its server. To play online, set `offline_start=0` in `DS2_CleanLaunch.ini`. If
-you use Mod Engine, also set `blockNetworkAccess=0` in `modengine.ini`.
+By default, the game never logs in to its server, and its own connections are blocked. Steam and other mods keep theirs.
+To play online, set `offline_start=0` in `DS2_CleanLaunch.ini`. If you use Mod Engine, also set `blockNetworkAccess=0`
+in `modengine.ini`.
 
-If you use gameplay mods or an edited save, stay offline and leave Mod Engine's network block on. Going online with
-either can get your account penalized.
+If you use gameplay mods or an edited save, leave offline start on. Going online with either can get your account
+penalized.
 
-Seamless Co-op works alongside it, with offline start left on. That was tested on Windows up to opening a session, but not
-with a second player.
+Seamless Co-op works alongside it, with offline start left on. That was tested with 1.1 on Windows, up to opening a
+session, but not with a second player.
 
 ## Settings
 
@@ -61,8 +62,8 @@ launch options too.
 
 ## Tested
 
-1.1 was tested on Windows and SteamOS with the Steam version of the game: with Mod Engine 0.1.16, with 0.1.13, and
-with no other mods.
+1.2 was tested on Windows and SteamOS with the Steam version of the game: with Mod Engine 0.1.16, and with no other
+mods. 1.1 was also tested with Mod Engine 0.1.13.
 
 ## Build
 

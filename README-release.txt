@@ -4,7 +4,7 @@ Takes the game straight to its title screen, and closes it without a crash.
 
 - Skips the intro logos.
 - Removes the white flash when the game's window opens.
-- Starts offline, so there's no waiting on a connection and no retry prompt.
+- Starts offline and stays offline, so there's no waiting on a connection and no retry prompt.
 - Quits cleanly, without the crash and error box that Mod Engine's network block can cause, or that another mod
   can (DS2LightingEngine on Linux, for one).
 
@@ -32,14 +32,15 @@ Extract the new zip over the old version, keeping your DS2_CleanLaunch.ini if yo
 version.dll from the Game folder and, on Linux or Steam Deck, update your launch options.
 
 PLAYING ONLINE
-By default, the game never logs in to its server. To play online, set offline_start=0 in DS2_CleanLaunch.ini. If
-you use Mod Engine, also set blockNetworkAccess=0 in modengine.ini.
+By default, the game never logs in to its server, and its own connections are blocked. Steam and other mods keep theirs.
+To play online, set offline_start=0 in DS2_CleanLaunch.ini. If you use Mod Engine, also set blockNetworkAccess=0 in
+modengine.ini.
 
-If you use gameplay mods or an edited save, stay offline and leave Mod Engine's network block on. Going online with
-either can get your account penalized.
+If you use gameplay mods or an edited save, leave offline start on. Going online with either can get your account
+penalized.
 
-Seamless Co-op works alongside it, with offline start left on. That was tested on Windows up to opening a session, but not
-with a second player.
+Seamless Co-op works alongside it, with offline start left on. That was tested with 1.1 on Windows, up to opening a
+session, but not with a second player.
 
 SETTINGS
 Everything is on by default. To turn something off, set it to 0 in DS2_CleanLaunch.ini and restart the game.
@@ -54,8 +55,8 @@ Delete the DS2_CleanLaunch files from the Game folder. If no other mod needs the
 launch options too.
 
 TESTED
-1.1 was tested on Windows and SteamOS with the Steam version of the game: with Mod Engine 0.1.16, with 0.1.13, and
-with no other mods.
+1.2 was tested on Windows and SteamOS with the Steam version of the game: with Mod Engine 0.1.16, and with no other
+mods. 1.1 was also tested with Mod Engine 0.1.13.
 
 CREDITS AND LICENSE
 Loaded by Ultimate ASI Loader (ThirteenAG, MIT), included as winmm.dll. {name} is under the MIT license
