@@ -7,7 +7,7 @@ Takes the game straight to its title screen, and closes it without a crash.
 - Starts offline and stays offline, so there's no waiting on a connection and no retry prompt.
 - Quits cleanly, without the crash and error box that Mod Engine's network block can cause, or that another mod
   can (DS2LightingEngine on Linux, for one).
-- Can skip the title screen's button prompt and go straight to the menu. This one is off by default.
+- Can go straight from the title screen to the menu, without waiting for a button. This one is off by default.
 
 You can turn each of these on or off. No game files are replaced, and your save isn't touched.
 
