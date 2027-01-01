@@ -27,9 +27,10 @@ mod. If another mod already gave you that loader, you only need one copy: keep t
 later). If your winmm.dll is something else, keep it and rename the included one to dinput8.dll, as long as you don't
 already have a dinput8.dll (Mod Engine comes with one). On Linux, use the second launch option.
 
-UPDATING FROM 1.0
-Extract the new zip over the old version, keeping your DS2_CleanLaunch.ini if you've changed it. Then delete
-version.dll from the Game folder and, on Linux or Steam Deck, update your launch options.
+UPDATING
+Extract the new zip over the old version, keeping your DS2_CleanLaunch.ini if you've changed it.
+
+From 1.0, also delete version.dll from the Game folder and, on Linux or Steam Deck, update your launch options.
 
 PLAYING ONLINE
 By default, the game never logs in to its server, and its own connections are blocked. Steam and other mods keep theirs.
