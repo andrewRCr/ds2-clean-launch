@@ -59,7 +59,7 @@ struct Code {
     QuitCode quit;        ///< for the quit fix
 
     /// some of it was found: this is the game
-    bool any() const { return offline.jump.at || logos.jump.at || quit.call.at; }
+    bool any() const { return offline.jump.at || logos.jump.at || prompt.jump.at || quit.call.at; }
 };
 
 /// find the code in the image at base. a game another copy of these fixes has already changed is found the same.
