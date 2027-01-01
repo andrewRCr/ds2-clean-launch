@@ -24,6 +24,7 @@ enum Anchor {
     LOGO_UPDATE,
     LOGO_NEXT,
     PROMPT,
+    TITLE,
     MANAGER_DTOR,
     REPOSITORY_CTOR,
     REPOSITORY_DTOR,
@@ -43,6 +44,7 @@ constexpr struct {
     {pat::kLogoUpdateAnchor, 0},
     {pat::kLogoNextAnchor, pat::kLogoNextAnchorAt},
     {pat::kPromptAnchor, pat::kPromptAnchorAt},
+    {pat::kTitleAnchor, pat::kTitleAnchorAt},
     {pat::kManagerDtorAnchor, pat::kManagerDtorAnchorAt},
     {pat::kRepositoryCtorAnchor, pat::kRepositoryCtorAnchorAt},
     {pat::kRepositoryDtorAnchor, pat::kRepositoryDtorAnchorAt},
@@ -98,21 +100,24 @@ struct Search {
 
     // fn is f, byte for byte but for its masked groups. a change already made counts as the game's own bytes, so the
     // fix that makes it can say so
-    bool is(const uint8_t *fn, const pat::Function &f, Place *out, const Change *change = nullptr) const {
+    bool is(const uint8_t *fn, const pat::Function &f, Place *out, const Change *change = nullptr,
+            size_t changes = 1) const {
         uint8_t code[512];
         if (!in_text(fn, f.size) || f.size > sizeof code) return fail(out, "%s runs out of the code", f.what);
         memcpy(code, fn, f.size);
-        if (change && !memcmp(code + change->at, change->now, change->n))
-            memcpy(code + change->at, change->was, change->n);
+        for (; change && changes; change++, changes--)
+            if (!memcmp(code + change->at, change->now, change->n))
+                memcpy(code + change->at, change->was, change->n);
         if (modkit::scan::masked_hash(code, f.size, f.masked, f.n_masked) != f.hash)
             return fail(out, "%s has changed", f.what);
         return true;
     }
 
     // the function whose anchor is a, checked to be f
-    uint8_t *function(Anchor a, const pat::Function &f, Place *out, const Change *change = nullptr) const {
+    uint8_t *function(Anchor a, const pat::Function &f, Place *out, const Change *change = nullptr,
+                      size_t changes = 1) const {
         uint8_t *fn = once(a, f.what, out);
-        return fn && is(fn, f, out, change) ? fn : nullptr;
+        return fn && is(fn, f, out, change, changes) ? fn : nullptr;
     }
 
     void offline(OfflineCode *out) const {
@@ -155,11 +160,24 @@ struct Search {
 
     void prompt(PromptCode *out) const {
         Place *place = &out->jump;
-        const Change jump = {pat::kPromptJump, sizeof pat::kPromptJumpWas, pat::kPromptJumpWas, pat::kPromptJumpNow};
-        uint8_t *update = function(PROMPT, pat::kPrompt, place, &jump);
-        if (update && is(rel32_at(update + pat::kPromptShownCall), pat::kShown, place) &&
-            is(rel32_at(update + pat::kPromptPressedCall), pat::kPressed, place))
-            place->at = update + pat::kPromptJump;
+        const Change press[] = {
+            {pat::kPromptJump, sizeof pat::kPromptJumpWas, pat::kPromptJumpWas, pat::kPromptJumpNow},
+            {pat::kPromptSound, sizeof pat::kPromptSoundWas, pat::kPromptSoundWas, pat::kPromptSoundNow}};
+        uint8_t *update = function(PROMPT, pat::kPrompt, place, press, 2);
+        if (!update || !is(rel32_at(update + pat::kPromptShownCall), pat::kShown, place) ||
+            !is(rel32_at(update + pat::kPromptPressedCall), pat::kPressed, place))
+            return;
+        uint8_t *pressed = rel32_at(update + pat::kPromptPressCall);
+        const Change text = {pat::kTitleText, sizeof pat::kTitleTextWas, pat::kTitleTextWas, pat::kTitleTextNow};
+        uint8_t *start = is(pressed, pat::kPress, place) ? function(TITLE, pat::kTitle, place, &text) : nullptr;
+        if (!start || !is(rel32_at(start + pat::kTitleHideCall), pat::kHide, place)) return;
+        if (rel32_at(start + pat::kTitleFindCall) != rel32_at(pressed + pat::kPressFindCall)) {
+            fail(place, "the prompt's text differs in two places");
+            return;
+        }
+        out->sound = update + pat::kPromptSound;
+        out->text = start + pat::kTitleText;
+        place->at = update + pat::kPromptJump;
     }
 
     void quit(QuitCode *out) const {

@@ -38,9 +38,11 @@ struct LogoCode {
     Place jump;  ///< the jump taken where there is no logo to show, one byte
 };
 
-/// where the title screen waits for a button
+/// where the title screen shows its prompt and waits for a button
 struct PromptCode {
-    Place jump;  ///< the jump past what a press does, taken while there is none
+    Place jump;                ///< the jump past what a press does, taken while there is none
+    uint8_t *sound = nullptr;  ///< where a press starts the button's sound, to wait for its end; found with the jump
+    uint8_t *text = nullptr;   ///< where the title shows the prompt's text; found with the jump
 };
 
 /// where the game deletes its session manager at exit
