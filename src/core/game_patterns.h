@@ -113,11 +113,12 @@ inline constexpr uint8_t kPromptJumpWas[] = {0x0f, 0x84, 0x8b, 0x00, 0x00, 0x00}
 inline constexpr uint8_t kPromptJumpNow[] = {0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00};  ///< a no-op: always a press
 
 /// what a press does, in order: the title's own music stops, the prompt's text shows it was pressed and the menu's music
-/// starts (0xf3d00), then the button's sound starts, and two more results wait for it to end. from here, right after the
-/// menu's music, to result 4, the end of that wait (0xfedf7)
-inline constexpr uint32_t kPromptSound = 0xfe;
-inline constexpr uint8_t kPromptSoundWas[] = {0x48, 0x8b, 0xf8, 0x48, 0x85, 0xc0};  ///< is there a sound system
-inline constexpr uint8_t kPromptSoundNow[] = {0xe9, 0x64, 0xff, 0xff, 0xff, 0x90};  ///< jmp to result 4, and a no-op
+/// starts (0xf3d00), then the button's sound starts. the sub-state keeps hold of that sound, waits for its end with two
+/// more results and stops it as it leaves. here it takes hold: with that passed over there is nothing to wait for or stop,
+/// and the sound plays on by itself, as most of the game's menu sounds do
+inline constexpr uint32_t kPromptSound = 0x138;
+inline constexpr uint8_t kPromptSoundWas[] = {0x48, 0x8d};  ///< lea rcx, [rbx + 0x38], the first of three instructions
+inline constexpr uint8_t kPromptSoundNow[] = {0xeb, 0x0a};  ///< jmp, past the three
 inline constexpr uint32_t kPromptPressCall = 245;  ///< the call of 0xf3d00, its displacement in the update
 
 /// in what brings the title up (0xf3e30), at +0x101: the number of the prompt's text, and the search for it
@@ -143,6 +144,9 @@ inline constexpr Function kHide = {"the screen's hiding of an item", 51, 0x5ad70
 inline constexpr uint32_t kPromptShownCall = 204;  ///< the first one's call, its displacement in the update
 inline constexpr uint16_t kShownMasked[] = {19};
 inline constexpr Function kShown = function("the title's ready test", 41, 0xa5e7ea1502b184eeull, kShownMasked);
+inline constexpr uint32_t kShownJump = 0x19;  ///< in it, the jump to "no" while the title is still fading in
+inline constexpr uint8_t kShownJumpWas[] = {0x74, 0x07};  ///< je
+inline constexpr uint8_t kShownJumpNow[] = {0x90, 0x90};  ///< two no-ops: ready as soon as there is a title
 inline constexpr uint32_t kPromptPressedCall = 220;  ///< the second one's
 inline constexpr uint16_t kPressedMasked[] = {7, 16, 39};
 inline constexpr Function kPressed = function("the title's button test", 69, 0x4ac322595eef5cc3ull, kPressedMasked);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// skip_title_prompt.h: the title screen goes on to its menu without showing its prompt or waiting for a button
+// skip_title_prompt.h: the title screen goes on to its menu by itself, without showing its prompt
 
 #pragma once
 

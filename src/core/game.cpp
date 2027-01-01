@@ -163,8 +163,10 @@ struct Search {
         const Change press[] = {
             {pat::kPromptJump, sizeof pat::kPromptJumpWas, pat::kPromptJumpWas, pat::kPromptJumpNow},
             {pat::kPromptSound, sizeof pat::kPromptSoundWas, pat::kPromptSoundWas, pat::kPromptSoundNow}};
+        const Change wait = {pat::kShownJump, sizeof pat::kShownJumpWas, pat::kShownJumpWas, pat::kShownJumpNow};
         uint8_t *update = function(PROMPT, pat::kPrompt, place, press, 2);
-        if (!update || !is(rel32_at(update + pat::kPromptShownCall), pat::kShown, place) ||
+        uint8_t *shown = update ? rel32_at(update + pat::kPromptShownCall) : nullptr;
+        if (!shown || !is(shown, pat::kShown, place, &wait) ||
             !is(rel32_at(update + pat::kPromptPressedCall), pat::kPressed, place))
             return;
         uint8_t *pressed = rel32_at(update + pat::kPromptPressCall);
@@ -175,6 +177,7 @@ struct Search {
             fail(place, "the prompt's text differs in two places");
             return;
         }
+        out->shown = shown + pat::kShownJump;
         out->sound = update + pat::kPromptSound;
         out->text = start + pat::kTitleText;
         place->at = update + pat::kPromptJump;

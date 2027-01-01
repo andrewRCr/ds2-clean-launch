@@ -95,7 +95,8 @@ static void finds_every_place_in_the_real_game() {
     CHECK(c.offline.target.at == img + 0xf95a3);
     CHECK(c.offline.title_menu == 0x47);
     CHECK(c.logos.jump.at == img + 0xfd990);
-    CHECK(c.prompt.jump.at == img + 0xfee72 && c.prompt.sound == img + 0xfee8e && c.prompt.text == img + 0xf3f64);
+    CHECK(c.prompt.jump.at == img + 0xfee72 && c.prompt.shown == img + 0xf3809);
+    CHECK(c.prompt.sound == img + 0xfeec8 && c.prompt.text == img + 0xf3f64);
     CHECK(c.quit.call.at == img + 0xa5b46f);
     CHECK(c.quit.destructor == (uintptr_t)img + 0xa5b2c0);
     CHECK(c.quit.repository_vtable == (uintptr_t)img + 0x11accc0);
@@ -130,10 +131,11 @@ static void the_fixes_apply_to_the_real_game_once() {
     // past everything that shows a logo, to where the game sets done
     CHECK(!memcmp(img + 0xfd98d, "\x48\x85\xc9\xeb\x69", 5));
     CHECK(!memcmp(img + 0xfd992 + 0x69, "\xc7\x43\x20\x04\x00\x00\x00", 7));
-    // from the button test straight into what a press does, then past the button's sound to the end of its wait
+    // from the button test straight into what a press does, and past what takes hold of the button's sound
     CHECK(!memcmp(img + 0xfee70, "\x84\xc0\x66\x0f\x1f\x44\x00\x00\x48\x8d\x4b\x18", 12));
-    CHECK(!memcmp(img + 0xfee8e, "\xe9\x64\xff\xff\xff", 5));
-    CHECK(!memcmp(img + 0xfee93 - 0x9c, "\xc7\x43\x10\x04\x00\x00\x00", 7));
+    CHECK(!memcmp(img + 0xfeec8, "\xeb\x0a", 2));
+    CHECK(!memcmp(img + 0xfeeca + 0x0a, "\x48\x8d\x4c\x24\x20\xe8", 6));
+    CHECK(!memcmp(img + 0xf3807, "\x84\xc0\x90\x90\xb0\x01", 6));
     CHECK(!memcmp(img + 0xf3f5c, "\x48\x8d\x8c\x24\x98\x00\x00\x00\xb2\x01\xe8", 11));
     // a second copy of the mod finds the first's changes and leaves them, the delete's call aside
     c = game::find(img, EXE_BASE);
@@ -165,7 +167,7 @@ static void a_changed_function_leaves_out_only_its_fix() {
         {0xfed95, true, true, true, false, true, "the title's prompt"},
         {0xf37f5, true, true, true, false, true, "the title's ready test"},
         {0xff43a, true, true, true, false, true, "the title's button test"},
-        {0xfee92, true, true, true, false, true, "the start of the button's sound"},
+        {0xfeec8, true, true, true, false, true, "what takes hold of the button's sound"},
         {0xf3e30, true, true, true, false, true, "the title's start"},
         {0xf3f65, true, true, true, false, true, "where it shows the prompt"},
         {0xf3f43, true, true, true, false, true, "what it finds the prompt with"},

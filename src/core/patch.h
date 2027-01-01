@@ -28,15 +28,20 @@ enum class Patch {
     failed,     ///< not applied: the memory couldn't be made writable, or a hook's couldn't be had
 };
 
-/// replace the bytes `was` at `at` with `now`
+/// replace the n bytes `was` at `at` with `now`, 16 at most
 /// @param at where, or null for a place that wasn't found
+inline Patch change_bytes(uint8_t *at, const uint8_t *was, const uint8_t *now, size_t n) {
+    uint8_t there[16];
+    if (!at || n > sizeof there || !modkit::read(at, there, n)) return Patch::differs;
+    if (!memcmp(there, now, n)) return Patch::already;
+    if (memcmp(there, was, n)) return Patch::differs;
+    return modkit::write_code(at, now, n) ? Patch::applied : Patch::failed;
+}
+
+/// the same for two arrays, their whole length
 template <size_t N>
 Patch change_bytes(uint8_t *at, const uint8_t (&was)[N], const uint8_t (&now)[N]) {
-    uint8_t there[N];
-    if (!at || !modkit::read(at, there, N)) return Patch::differs;
-    if (!memcmp(there, now, N)) return Patch::already;
-    if (memcmp(there, was, N)) return Patch::differs;
-    return modkit::write_code(at, now, N) ? Patch::applied : Patch::failed;
+    return change_bytes(at, was, now, N);
 }
 
 /// a patch's outcome in the log's words
