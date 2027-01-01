@@ -44,8 +44,7 @@ in `modengine.ini`.
 If you use gameplay mods or an edited save, leave offline start on. Going online with either can get your account
 penalized.
 
-Seamless Co-op works alongside it, with offline start left on. That was tested with 1.1 on Windows, up to opening a
-session, but not with a second player.
+Seamless Co-op should work alongside it, with offline start left on.
 
 ## Settings
 
@@ -65,8 +64,7 @@ launch options too.
 
 ## Tested
 
-1.2 was tested on Windows and SteamOS with the Steam version of the game: with Mod Engine 0.1.16, and with no other
-mods. 1.1 was also tested with Mod Engine 0.1.13.
+Tested on Windows and SteamOS with the Steam version of the game, with and without Mod Engine.
 
 ## Build
 

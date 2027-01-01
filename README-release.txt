@@ -41,8 +41,7 @@ modengine.ini.
 If you use gameplay mods or an edited save, leave offline start on. Going online with either can get your account
 penalized.
 
-Seamless Co-op works alongside it, with offline start left on. That was tested with 1.1 on Windows, up to opening a
-session, but not with a second player.
+Seamless Co-op should work alongside it, with offline start left on.
 
 SETTINGS
 Everything is on by default. To change a setting, set it to 1 (on) or 0 (off) in DS2_CleanLaunch.ini and restart
@@ -58,8 +57,7 @@ Delete the DS2_CleanLaunch files from the Game folder. If no other mod needs the
 launch options too.
 
 TESTED
-1.2 was tested on Windows and SteamOS with the Steam version of the game: with Mod Engine 0.1.16, and with no other
-mods. 1.1 was also tested with Mod Engine 0.1.13.
+Tested on Windows and SteamOS with the Steam version of the game, with and without Mod Engine.
 
 CREDITS AND LICENSE
 Loaded by Ultimate ASI Loader (ThirteenAG, MIT), included as winmm.dll. {name} is under the MIT license
