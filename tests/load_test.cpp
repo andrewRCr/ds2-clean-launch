@@ -7,6 +7,7 @@
 // each case runs a copy of this program in a folder of its own, holding the DLL and the files the case writes. this
 // program isn't the game, so there the DLL must log its settings and change nothing.
 
+#include <winsock2.h>
 #include <windows.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -81,7 +82,7 @@ static Result load(const Setup &setup) {
 }
 
 // the child: load the DLL, check that it asks for early loading, exports nothing and leaves this program's windows
-// white, then open its log for writing as 1.0 does (rewriting it), and give the DLL's thread half a second to log
+// white and its connections alone, then open its log for writing as 1.0 does (rewriting it), and give the DLL's thread half a second to log
 static int host() {
     HMODULE m = LoadLibraryW(L".\\DS2_CleanLaunch.asi");
     if (!m) return 2;
@@ -96,6 +97,12 @@ static int host() {
     c.lpszClassName = L"white";
     if (!RegisterClassExW(&c) || !GetClassInfoExW(c.hInstance, c.lpszClassName, &got)) return 7;
     if (got.hbrBackground != c.hbrBackground) return 8;
+    WSADATA data;
+    sockaddr_in a = {};
+    a.sin_family = AF_INET;
+    if (WSAStartup(MAKEWORD(2, 2), &data)) return 9;
+    // with no socket, Windows' own says so before it looks at the address
+    if (!connect(INVALID_SOCKET, (const sockaddr *)&a, sizeof a) || WSAGetLastError() != WSAENOTSOCK) return 10;
     HANDLE f = CreateFileW(L"DS2_CleanLaunch.log", GENERIC_WRITE, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
     if (f != INVALID_HANDLE_VALUE) return 5;  // the DLL doesn't hold its log: 1.0 could rewrite it
     const bool no_log = GetLastError() == ERROR_FILE_NOT_FOUND;
@@ -107,7 +114,7 @@ static int host() {
 static void logs_its_settings_and_changes_nothing_in_another_program() {
     Result r = load({"settings"});
     CHECK(r.status == 0);
-    CHECK(strstr(r.log, "DS2 Clean Launch 1.1, ") != nullptr);
+    CHECK(strstr(r.log, "DS2 Clean Launch 1.2, ") != nullptr);
     CHECK(strstr(r.log, ": offline_start=1 skip_logos=1 no_white_flash=1 clean_exit=1\n") != nullptr);
     CHECK(strstr(r.log, "none of the game's code found (timestamp ") != nullptr);
     CHECK(strstr(r.log, "; the title menu not found); nothing changed\n") != nullptr);

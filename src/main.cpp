@@ -16,6 +16,7 @@
 #include "arc-modkit/check.h"
 #include "arc-modkit/ini.h"
 #include "arc-modkit/log.h"
+#include "arc-modkit/network.h"
 #include "core/game.h"
 #include "core/leftover.h"
 #include "core/settings.h"
@@ -28,7 +29,7 @@
 #include <windows.h>
 #include <wchar.h>
 
-#define VERSION "1.1"
+#define VERSION "1.2"
 
 namespace ds2 {
 namespace {
@@ -40,6 +41,7 @@ Settings g_settings;
 game::Code g_code;        // the game's code, as found
 double g_search_ms;       // how long the search for it took
 offline_start::Result g_offline;
+const char *g_open;       // the way out that the network block left open, if any
 Patch g_logos = Patch::not_tried;
 bool g_black;             // the game's window will start out black
 Patch g_quit = Patch::not_tried;
@@ -54,6 +56,16 @@ void open_log() {
     lo.level = g_found && g_settings.log ? 1 : 0;
     lo.clock = true;  // the time of day, to match against the save's
     modkit::log::open(lo);
+}
+
+// the block's line: what it holds back is tried through the game's own pointers, which sends nothing
+void log_network() {
+    const modkit::network::Refused r = modkit::network::refused(GetModuleHandleW(nullptr));
+    if (!g_open && r.calls && r.refused == r.calls)
+        modkit::log::line(1, "network block: applied (the game's own connections, %d of %d refused)", r.refused, r.calls);
+    else
+        modkit::log::line(1, "network block: not applied (%s; %d of %d refused): the game may still reach the network",
+                          g_open ? g_open : "changed by another mod", r.refused, r.calls);
 }
 
 DWORD WINAPI worker(LPVOID) {
@@ -77,6 +89,7 @@ DWORD WINAPI worker(LPVOID) {
     else modkit::log::line(1, "offline start: no server login %s; no offline notice %s",
                            PatchText(g_offline.no_login, g_code.offline.jump.why).text,
                            PatchText(g_offline.no_notice, g_code.offline.target.why).text);
+    if (g_settings.offline_start) log_network();
     if (!g_settings.skip_logos) modkit::log::line(1, "skip logos: off");
     else modkit::log::line(1, "skip logos: %s", PatchText(g_logos, g_code.logos.result.why).text);
     if (!g_settings.no_white_flash) modkit::log::line(1, "no white flash: off");
@@ -114,6 +127,8 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         QueryPerformanceCounter(&end);
         g_search_ms = (double)(end.QuadPart - start.QuadPart) * 1000.0 / (double)frequency.QuadPart;
         if (g_settings.offline_start) g_offline = offline_start::apply(g_code.offline);
+        // only in the game: another program in its folder, such as another mod's launcher, keeps its network
+        if (g_settings.offline_start && g_code.any()) g_open = offline_start::block_network(exe);
         if (g_settings.skip_logos) g_logos = skip_logos::apply(g_code.logos);
         // only in the game: another program's window is left as it is
         if (g_settings.no_white_flash && g_code.any()) g_black = white_flash::apply(exe);
