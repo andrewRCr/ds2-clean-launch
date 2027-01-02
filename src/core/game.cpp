@@ -23,6 +23,9 @@ enum Anchor {
     LOGO_START,
     LOGO_UPDATE,
     LOGO_NEXT,
+    WARNING_START,
+    WARNING_UPDATE,
+    WARNING_NEXT,
     PROMPT,
     MANAGER_DTOR,
     REPOSITORY_CTOR,
@@ -42,6 +45,9 @@ constexpr struct {
     {pat::kLogoStartAnchor, pat::kLogoStartAnchorAt},
     {pat::kLogoUpdateAnchor, 0},
     {pat::kLogoNextAnchor, pat::kLogoNextAnchorAt},
+    {pat::kWarningStartAnchor, pat::kWarningStartAnchorAt},
+    {pat::kWarningUpdateAnchor, 0},
+    {pat::kWarningNextAnchor, pat::kWarningNextAnchorAt},
     {pat::kPromptAnchor, pat::kPromptAnchorAt},
     {pat::kManagerDtorAnchor, pat::kManagerDtorAnchorAt},
     {pat::kRepositoryCtorAnchor, pat::kRepositoryCtorAnchorAt},
@@ -156,6 +162,21 @@ struct Search {
         place->at = start + pat::kLogoJump;
     }
 
+    void warning(WarningCode *out) const {
+        Place *place = &out->jump;
+        const uint8_t *table = function(WARNING_NEXT, pat::kWarningNext, place);
+        if (!table || !function(WARNING_UPDATE, pat::kWarningUpdate, place)) return;
+        const Change jump = {pat::kWarningJump, sizeof pat::kWarningJumpWas, pat::kWarningJumpWas,
+                             pat::kWarningJumpNow};
+        uint8_t *start = function(WARNING_START, pat::kWarningStart, place, &jump);
+        if (!start) return;
+        if (start[pat::kWarningNoneDone] != table[pat::kWarningNextDone]) {
+            fail(place, "the copyright warning's end differs in two places");
+            return;
+        }
+        place->at = start + pat::kWarningJump;
+    }
+
     void prompt(PromptCode *out) const {
         Place *place = &out->jump;
         const Change press[] = {
@@ -220,8 +241,8 @@ Code find(uint8_t *base, uint64_t loaded_at) {
     uint32_t text = 0, rdata = 0;
     if (!modkit::scan::section(base, ".text", &text, &s.text_size) ||
         !modkit::scan::section(base, ".rdata", &rdata, &s.rdata_size)) {
-        Place *const places[] = {&out.offline.jump, &out.offline.target, &out.logos.jump, &out.prompt.jump,
-                                 &out.quit.call};
+        Place *const places[] = {&out.offline.jump, &out.offline.target, &out.logos.jump, &out.warning.jump,
+                                 &out.prompt.jump,  &out.quit.call};
         for (Place *p : places) Search::fail(p, "no code to search");
         return out;
     }
@@ -231,6 +252,7 @@ Code find(uint8_t *base, uint64_t loaded_at) {
     modkit::scan::find(s.text, s.text_size, patterns, ANCHORS, s.found);
     s.offline(&out.offline);
     s.logos(&out.logos);
+    s.warning(&out.warning);
     s.prompt(&out.prompt);
     s.quit(&out.quit);
     return out;

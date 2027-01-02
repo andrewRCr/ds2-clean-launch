@@ -99,6 +99,35 @@ inline constexpr uint16_t kLogoNextMasked[] = {25, 59};
 inline constexpr Function kLogoNext = function("the logos' table", 116, 0x1fc545e4458c7c59ull, kLogoNextMasked);
 inline constexpr uint32_t kLogoNextDone = 0x4e;  ///< done, in the table
 
+/// in the start of the copyright warning (FeSubStateWarningNoCopy; 0xfded0), the title's step before the logos, at +0x13:
+/// the game's number for its edition asked for and tested, the jump to showing the warning, taken where it is 0, and the
+/// step's result
+inline constexpr char kWarningStartAnchor[] = "ff 50 40 85 c0 ?? ?? c7 43 10 04 00 00 00";
+inline constexpr uint32_t kWarningStartAnchorAt = 0x13;
+inline constexpr uint16_t kWarningStartMasked[] = {12, 42, 67, 85};
+inline constexpr Function kWarningStart =
+    function("the copyright warning's start", 125, 0x776d1198c94f9e11ull, kWarningStartMasked);
+inline constexpr uint32_t kWarningJump = 0x18;                 ///< the jump, in the start
+inline constexpr uint8_t kWarningJumpWas[] = {0x74, 0x0d};     ///< je, to where the warning fades in
+inline constexpr uint8_t kWarningJumpNow[] = {0x90, 0x90};     ///< two no-ops: no edition shows it
+inline constexpr uint32_t kWarningNoneDone = 0x1d;             ///< the result it sets then: done
+
+/// the warning's update (0xff360), at its start: it moves fading in to shown, fading out and done, as the logos' does, and
+/// leaves done alone
+inline constexpr char kWarningUpdateAnchor[] =
+    "48 89 5c 24 08 57 48 83 ec 20 48 8b 05 ?? ?? ?? ?? 8b 51 10 48 8b d9 48 8b b8 f0 00 00 00 ff ca";
+inline constexpr uint16_t kWarningUpdateMasked[] = {13, 55, 89, 114, 146, 168};
+inline constexpr Function kWarningUpdate =
+    function("the copyright warning's update", 191, 0x5fea21a97d8a88b9ull, kWarningUpdateMasked);
+
+/// in the warning's table (0xfe7b0), at +0x3f: its one result, done, to the next sub-state
+inline constexpr char kWarningNextAnchor[] = "48 8d 4f 10 49 89 01 49 89 49 18 41 c7 41 20 04 00 00 00";
+inline constexpr uint32_t kWarningNextAnchorAt = 0x3f;
+inline constexpr uint16_t kWarningNextMasked[] = {25, 59};
+inline constexpr Function kWarningNext =
+    function("the copyright warning's table", 116, 0xa3f2d6f3f62e6011ull, kWarningNextMasked);
+inline constexpr uint32_t kWarningNextDone = 0x4e;  ///< done, in the table
+
 // ---- the title prompt -----------------------------------------------------------------------------------------------
 
 /// in the update of the title's first sub-state (FeSubStateTitleMain; 0xfed90), at +0xd8: the test for a button, the

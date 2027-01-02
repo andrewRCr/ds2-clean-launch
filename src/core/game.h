@@ -38,6 +38,11 @@ struct LogoCode {
     Place jump;  ///< the jump taken where there is no logo to show, one byte
 };
 
+/// where the copyright warning that some editions open with starts
+struct WarningCode {
+    Place jump;  ///< the jump to showing it, taken on those editions, two bytes
+};
+
 /// where the title screen waits for a button. everything else is found with the jump
 struct PromptCode {
     Place jump;                ///< the jump past what a press does, taken while there is none
@@ -57,11 +62,14 @@ struct QuitCode {
 struct Code {
     OfflineCode offline;  ///< for offline start
     LogoCode logos;       ///< for the logo skip
+    WarningCode warning;  ///< for the logo skip's other part
     PromptCode prompt;    ///< for the title prompt
     QuitCode quit;        ///< for the quit fix
 
     /// some of it was found: this is the game
-    bool any() const { return offline.jump.at || logos.jump.at || prompt.jump.at || quit.call.at; }
+    bool any() const {
+        return offline.jump.at || logos.jump.at || warning.jump.at || prompt.jump.at || quit.call.at;
+    }
 };
 
 /// find the code in the image at base. a game another copy of these fixes has already changed is found the same.

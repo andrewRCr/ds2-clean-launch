@@ -76,13 +76,6 @@ static void *button_sound(void *, void *sound, void *, int) {
     return sound;
 }
 
-// make the game's function at `at` jump to ours
-static void stand_in(uint8_t *at, const void *ours) {
-    const uint8_t jump[] = {0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xe0};  // mov rax, ours; jmp rax
-    memcpy(at, jump, sizeof jump);
-    memcpy(at + 2, &ours, 8);
-}
-
 // the game's own title, with a made-up screen and sound system: its update, run one frame at a time
 struct RealTitle {
     uint8_t *img;
@@ -108,10 +101,7 @@ struct RealTitle {
         stand_in(img + 0xb05740, (const void *)button_sound);
         static constexpr uint32_t naming[] = {0x4a4820, 0x4a55f0, 0x4a4850};  // putting a sound's name together
         for (uint32_t at : naming) stand_in(img + at, (const void *)nothing);
-        // the whole image: some of the game's code sits in a second section, past its data
-        auto *nt = (IMAGE_NT_HEADERS64 *)(img + *(uint32_t *)(img + 0x3c));
-        DWORD old;
-        CHECK(VirtualProtect(img, nt->OptionalHeader.SizeOfImage, PAGE_EXECUTE_READWRITE, &old));
+        make_runnable(img);
         state.result = 1;
         g_label = 0x66, g_music = g_button = 0;  // fading in
     }

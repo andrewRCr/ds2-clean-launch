@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-// fakes.h: what several tests share: a page of made-up game code, and the game's own exe mapped as Windows maps it
+// fakes.h: what several tests share: a page of made-up game code, and the game's own exe mapped as Windows maps it,
+// its functions ready to run on made-up objects
 
 #pragma once
 
@@ -74,6 +75,21 @@ inline uint32_t relocate(uint8_t *img) {
         at += block->SizeOfBlock;
     }
     return done;
+}
+
+/// make a mapped exe's code runnable, all of it: some of the game's sits in a second section, past its data
+inline void make_runnable(uint8_t *img) {
+    auto *nt = (IMAGE_NT_HEADERS64 *)(img + *(uint32_t *)(img + 0x3c));
+    DWORD old;
+    modkit::test::check(VirtualProtect(img, nt->OptionalHeader.SizeOfImage, PAGE_EXECUTE_READWRITE, &old),
+                        "the exe's code can run");
+}
+
+/// make the game's function at `at` jump to ours
+inline void stand_in(uint8_t *at, const void *ours) {
+    const uint8_t jump[] = {0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xe0};  // mov rax, ours; jmp rax
+    memcpy(at, jump, sizeof jump);
+    memcpy(at + 2, &ours, 8);
 }
 
 /// the game's own exe that --exe names, mapped, or nullptr with the case skipped if none is named
