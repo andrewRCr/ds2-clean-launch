@@ -2,7 +2,7 @@
 
 Takes the game straight to its title menu, and closes it without a crash.
 
-- Skips the intro logos.
+- Skips the intro logos, and the copyright warning that some editions show before them.
 - Goes straight from the title screen to the menu, without waiting for a button.
 - Removes the white flash when the game's window opens.
 - Starts offline and stays offline, so there's no waiting on a connection and no retry prompt.

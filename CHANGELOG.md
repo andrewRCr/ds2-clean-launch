@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (2027-01-01)
+
+- Fixed: some editions of the game still opened with a copyright warning in Japanese. `skip_logos` now skips it too.
+
 ## 1.2 (2027-01-01)
 
 - New: the title screen goes straight to the menu, without waiting for a button. To turn that off, set
